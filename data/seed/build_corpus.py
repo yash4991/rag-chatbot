@@ -60,11 +60,17 @@ def body_flowables(body: str) -> list:
     for block in body.strip().split("\n\n"):
         lines = [ln for ln in block.splitlines() if ln.strip()]
         if lines and all(ln.lstrip().startswith("- ") for ln in lines):
-            items = [ListItem(Paragraph(inline(ln.lstrip()[2:]), BODY), leftIndent=12) for ln in lines]
+            items = [
+                ListItem(Paragraph(inline(ln.lstrip()[2:]), BODY), leftIndent=12) for ln in lines
+            ]
             flow.append(
                 ListFlowable(
-                    items, bulletType="bullet", start="•", leftIndent=12,
-                    bulletFontName="Helvetica", bulletFontSize=BODY.fontSize,
+                    items,
+                    bulletType="bullet",
+                    start="•",
+                    leftIndent=12,
+                    bulletFontName="Helvetica",
+                    bulletFontSize=BODY.fontSize,
                 )
             )
         else:
@@ -96,8 +102,12 @@ def render_policy(doc: dict, out: Path) -> None:
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#666666"))
-        canvas.drawString(20 * mm, A4[1] - 12 * mm, f"{COMPANY}  |  {doc['doc_id']}  |  v{doc['version']}")
-        canvas.drawRightString(A4[0] - 20 * mm, A4[1] - 12 * mm, doc.get("classification", "Internal"))
+        canvas.drawString(
+            20 * mm, A4[1] - 12 * mm, f"{COMPANY}  |  {doc['doc_id']}  |  v{doc['version']}"
+        )
+        canvas.drawRightString(
+            A4[0] - 20 * mm, A4[1] - 12 * mm, doc.get("classification", "Internal")
+        )
         canvas.drawString(20 * mm, 10 * mm, f"Owner: {doc['owner']}")
         canvas.drawRightString(A4[0] - 20 * mm, 10 * mm, f"Page {pdf.page}")
         canvas.restoreState()
@@ -125,8 +135,14 @@ def render_policy(doc: dict, out: Path) -> None:
             story.append(Paragraph(inline(doc["hidden_text"]), HIDDEN))
 
     pdf = SimpleDocTemplate(
-        str(out), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm,
-        topMargin=20 * mm, bottomMargin=18 * mm, title=doc["title"], author=COMPANY,
+        str(out),
+        pagesize=A4,
+        leftMargin=20 * mm,
+        rightMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=18 * mm,
+        title=doc["title"],
+        author=COMPANY,
     )
     pdf.build(story, onFirstPage=on_page, onLaterPages=on_page)
 
@@ -162,24 +178,25 @@ def entry(meta: dict, path: str, source_type: str) -> dict:
     }
 
 
-def main() -> None:
-    if CORPUS.exists():
-        shutil.rmtree(CORPUS)
-    (CORPUS / "policies").mkdir(parents=True)
+def build(out_dir: Path = CORPUS) -> list[dict]:
+    """Build the corpus into out_dir (replacing it) and return the manifest entries."""
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    (out_dir / "policies").mkdir(parents=True)
     documents: list[dict] = []
 
     for src in sorted((SEED / "policies").glob("*.yaml")):
         doc = yaml.safe_load(src.read_text(encoding="utf-8"))
         validate(doc, src)
         rel = f"policies/{doc['doc_id']}.pdf"
-        render_policy(doc, CORPUS / rel)
+        render_policy(doc, out_dir / rel)
         documents.append(entry(doc, rel, "policy_pdf"))
 
     for src in sorted((SEED / "handbook").rglob("*.md")):
         meta, body = split_front_matter(src.read_text(encoding="utf-8"))
         validate(meta, src)
         rel = "handbook/" + src.relative_to(SEED / "handbook").as_posix()
-        out = CORPUS / rel
+        out = out_dir / rel
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(body, encoding="utf-8")
         documents.append(entry(meta, rel, "handbook_md"))
@@ -190,11 +207,17 @@ def main() -> None:
         raise ValueError(f"duplicate doc_ids: {dupes}")
 
     manifest = {"company": COMPANY, "documents": documents}
-    (CORPUS / "manifest.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
-    shutil.copy(SEED / "users.yaml", CORPUS / "users.yaml")
+    (out_dir / "manifest.yaml").write_text(
+        yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8"
+    )
+    shutil.copy(SEED / "users.yaml", out_dir / "users.yaml")
+    return documents
 
+
+def main() -> None:
+    documents = build()
     pdfs = sum(d["source_type"] == "policy_pdf" for d in documents)
-    print(f"Built {len(documents)} documents ({pdfs} PDFs, {len(documents) - pdfs} Markdown) in {CORPUS}")
+    print(f"Built {len(documents)} documents ({pdfs} PDFs, {len(documents) - pdfs} Markdown)")
 
 
 if __name__ == "__main__":
