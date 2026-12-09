@@ -1,0 +1,24 @@
+# TRAP: outdated version of POL-HR-002. Its numbers conflict with v2.0 (2026).
+# Atlas should prefer the newer document (updated_at) or point out the conflict.
+doc_id: POL-HR-002-2023
+title: Remote Work Policy
+department: HR
+acl_groups: [general]
+version: "1.0"
+updated_at: 2023-06-01
+owner: People Operations
+sections:
+  - heading: 1. Purpose
+    body: |
+      This policy describes when Quillfield employees may work remotely.
+  - heading: 2. Remote work allowance
+    body: |
+      Employees work from the office at least **3 days per week** and may work remotely for up to **2 days per week**. Monday and Friday are the preferred remote days.
+
+      Fully remote work is not available, except as a temporary arrangement for medical reasons approved by HR.
+  - heading: 3. Working abroad
+    body: |
+      Working from outside your employment country is not permitted.
+  - heading: 4. Home office support
+    body: |
+      The company provides a one-time home office allowance of 300 USD. There is no monthly internet allowance.

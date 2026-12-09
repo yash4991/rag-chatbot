@@ -70,7 +70,7 @@ Chunking, retrieval, reranking and prompt building are plain Python functions wi
 | Frontend | Angular 20 (standalone components, signals), Angular Material, SSE via `fetch` |
 | API | Python 3.12, FastAPI, Pydantic v2, uv |
 | Agent | LangGraph 1.x + LangChain (`init_chat_model`, text splitters) |
-| LLMs | Gemini 2.5 Flash (free tier), Ollama `qwen3:8b`; `qwen3:4b` for the quick rewrite/grade steps |
+| LLMs | Gemini 2.5 Flash (free tier) and Ollama `qwen3:8b` (used for every local step) |
 | Dense embeddings | `bge-m3` via Ollama |
 | Keyword search + rerank | Qdrant FastEmbed: BM25 sparse vectors and a small cross-encoder reranker, both in-process on CPU |
 | Vector store | Qdrant (one container) |
@@ -95,22 +95,18 @@ ollama pull qwen3:8b
 ```
 
 ```powershell
-ollama pull qwen3:4b
-```
-
-```powershell
 ollama pull bge-m3
 ```
 
-| Model | Use | VRAM (approx.) |
-| --- | --- | --- |
-| `qwen3:8b` | Answers | ~5.5 GB (~40–60 tokens/s) |
-| `qwen3:4b` | Rewrite and grade steps | ~3 GB |
-| `bge-m3` | Embeddings | ~1.2 GB |
+| Model | Use | VRAM (measured) | Speed (measured) |
+| --- | --- | --- | --- |
+| `qwen3:8b` | Every local step: condense, grade, answer | ~5.9 GB | ~35 tokens/s |
+| `bge-m3` | Embeddings (1024 dimensions) | ~0.7 GB | — |
 
 - Ollama listens on `http://localhost:11434`; the API runs natively too, so no Docker networking is needed.
-- Ollama unloads idle models, so all three don't need to fit at once. If memory runs short, use `qwen3:4b` for everything.
-- Turn off Qwen3's "thinking" mode for the rewrite and grade steps to keep them fast.
+- **One chat model only.** Measured in Phase 0: `qwen3:8b` + `qwen3:4b` + `bge-m3` don't fit in 8 GB together, so Ollama swaps models on every switch, adding ~15 s each time. The `qwen3:4b` tag also ignored `think: false`.
+- Turn off Qwen3's "thinking" mode (`think: false`) for every call to keep latency low.
+- When Gemini is the answer provider, the condense and grade steps still run on local `qwen3:8b` to save Gemini quota.
 
 **Gemini 2.5 Flash:** create a free API key in Google AI Studio and put it in `.env`. The free tier has low request limits and free-tier prompts may be used by Google, so only synthetic data is sent. Check that 2.5 Flash is still on the free tier before Phase 1.
 
@@ -135,9 +131,9 @@ If the best rerank score is below a threshold, return no context, and the agent 
 
 | Step | Model | What it does |
 | --- | --- | --- |
-| Condense | `qwen3:4b` | Turns a follow-up into a standalone question |
+| Condense | `qwen3:8b` | Turns a follow-up into a standalone question |
 | Retrieve | — | Calls the retrieval function |
-| Grade | `qwen3:4b` | Is the context relevant? If not, rewrite the query and retry once |
+| Grade | `qwen3:8b` | Is the context relevant? If not, rewrite the query and retry once |
 | Generate | Gemini 2.5 Flash or `qwen3:8b` | Answer using only the sources, citing `[S1]…[Sn]`, streamed |
 | Verify | — | Every cited source must exist; otherwise say "I don't know" |
 
@@ -281,7 +277,7 @@ rag_chatbot/
 ## Before Phase 0 (you)
 
 1. Raise Docker's memory limit to 12 GB.
-2. Install Ollama and pull `qwen3:8b`, `qwen3:4b`, `bge-m3`.
+2. Install Ollama and pull `qwen3:8b` and `bge-m3`.
 3. Create a Gemini API key in Google AI Studio.
 
 Next step: Phase 0, the repo, Docker Compose and seed data.

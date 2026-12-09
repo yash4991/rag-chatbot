@@ -1,0 +1,14 @@
+# Demo users for access-control demos. Everyone can read "general" documents.
+users:
+  - username: alice
+    name: Alice Chen
+    department: Engineering
+    groups: [general, engineering]
+  - username: bob
+    name: Bob Okafor
+    department: HR
+    groups: [general, hr]
+  - username: carol
+    name: Carol Diaz
+    department: Finance
+    groups: [general, finance]

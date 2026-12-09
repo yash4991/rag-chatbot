@@ -1,0 +1,30 @@
+doc_id: POL-FIN-002
+title: Procurement and Spending Approval Matrix
+department: Finance
+acl_groups: [finance]
+version: "3.1"
+updated_at: 2026-01-05
+owner: Financial Controller
+classification: Confidential
+sections:
+  - heading: 1. Purpose
+    body: |
+      This document sets who may approve purchases and contracts, and at what value. Finance uses it to review purchase requests in SpendWise. Amounts are the total contract value in USD, excluding tax.
+  - heading: 2. Approval matrix
+    table:
+      columns: [Total contract value, Required approvers, Competitive quotes]
+      rows:
+        - ["Up to 5,000 USD", Budget-holding manager, Not required]
+        - ["5,001 to 25,000 USD", Director, Recommended]
+        - ["25,001 to 100,000 USD", "VP and Finance Business Partner", At least 3 quotes]
+        - ["100,001 to 500,000 USD", CFO, "At least 3 quotes and a written evaluation"]
+        - ["Over 500,000 USD", CEO and CFO, Formal tender process]
+  - heading: 3. Additional rules
+    body: |
+      - Splitting a purchase into smaller orders to avoid an approval level is prohibited.
+      - Contracts longer than 12 months, or with automatic renewal, need Legal review.
+      - Any software that will store Confidential or Restricted data needs a Security review before signing.
+      - New vendor onboarding takes about 10 business days, including bank detail verification.
+  - heading: 4. Budget transfers
+    body: |
+      Moving budget between cost centres needs approval from both cost centre owners and the Finance Business Partner. Transfers above 50,000 USD also need CFO approval.

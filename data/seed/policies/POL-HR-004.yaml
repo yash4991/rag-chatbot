@@ -1,0 +1,35 @@
+doc_id: POL-HR-004
+title: Performance Review Process
+department: HR
+acl_groups: [general]
+version: "1.4"
+updated_at: 2025-11-10
+owner: People Operations
+sections:
+  - heading: 1. Overview
+    body: |
+      Quillfield runs two review cycles each year: a **mid-year check-in in July** and an **annual review in January**. Both are completed in PeopleHub. Only the annual review produces a rating, which feeds into the salary review.
+  - heading: 2. Annual review timeline
+    table:
+      columns: [Step, Dates, Who]
+      rows:
+        - [Self-assessment, 5 to 16 January, Employee]
+        - [Peer feedback (3 to 5 peers), 5 to 23 January, Peers chosen by employee and manager]
+        - [Manager assessment, 19 to 30 January, Manager]
+        - [Calibration, 2 to 13 February, Managers and HR Business Partner]
+        - [Review conversations, 16 to 27 February, Manager and employee]
+  - heading: 3. Rating scale
+    table:
+      columns: [Rating, Label, Meaning]
+      rows:
+        - ["5", Exceptional, "Far exceeds expectations; impact well beyond the role."]
+        - ["4", Exceeds, "Regularly exceeds expectations for the level."]
+        - ["3", Meets, "Fully meets expectations for the level."]
+        - ["2", Partially meets, "Meets some expectations; development needed."]
+        - ["1", Does not meet, "Does not meet expectations; a performance improvement plan is required."]
+  - heading: 4. Performance improvement plans
+    body: |
+      A performance improvement plan (PIP) lasts **60 days**. It lists specific goals, the support provided, and check-in dates every two weeks. The HR Business Partner must review every PIP before it is shared with the employee.
+  - heading: 5. Appeals
+    body: |
+      Employees who disagree with their rating may appeal to their skip-level manager within 10 working days of the review conversation. The skip-level manager responds within 15 working days.

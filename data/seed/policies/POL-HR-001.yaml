@@ -1,0 +1,43 @@
+doc_id: POL-HR-001
+title: Leave Policy
+department: HR
+acl_groups: [general]
+version: "3.0"
+updated_at: 2026-01-15
+owner: People Operations
+sections:
+  - heading: 1. Purpose and scope
+    body: |
+      This policy explains the types of leave available to Quillfield employees, how much leave each employee receives, and how to request it. It applies to all full-time and part-time employees in every office. Contractors follow the terms of their own contracts.
+
+      Part-time employees receive leave pro rata, based on their contracted hours.
+  - heading: 2. Leave entitlements
+    body: |
+      The table below lists paid leave entitlements per calendar year for full-time employees.
+    table:
+      columns: [Leave type, Entitlement, Notes]
+      rows:
+        - [Annual leave, 22 working days, "Accrues monthly. Up to 5 unused days carry over and must be used by 31 March of the following year."]
+        - [Sick leave, 10 working days, "A doctor's note is required after 3 consecutive sick days."]
+        - [Parental leave (primary caregiver), 20 weeks, "Fully paid. Available after 6 months of service."]
+        - [Parental leave (secondary caregiver), 6 weeks, "Fully paid. Can be taken in up to two blocks within 12 months of the birth or adoption."]
+        - [Bereavement leave, 5 working days, "For immediate family. 2 working days for extended family."]
+        - [Volunteer leave, 2 working days, "For registered charities or community organisations."]
+        - [Jury duty, As required, "Full pay. Provide the court summons to your manager."]
+  - heading: 3. Public holidays
+    body: |
+      Each office publishes a public holiday calendar of 10 days at the start of the year. Public holidays do not count against annual leave. If you work on a public holiday at your manager's request, you receive a replacement day off within 3 months.
+  - heading: 4. Requesting leave
+    body: |
+      Request all leave in **PeopleHub** (Leave > New request).
+
+      - For annual leave of more than 3 consecutive days, give at least 10 working days' notice.
+      - Managers approve or decline requests within 3 working days.
+      - Sick leave can be recorded on the first day of absence; notify your manager before 10:00 local time.
+      - During the December code freeze (see the Engineering handbook), engineering teams keep at least 50% of each team available.
+  - heading: 5. Unpaid leave and sabbaticals
+    body: |
+      Employees with at least 2 years of service may request up to 3 months of unpaid leave. Requests need approval from the employee's VP and the HR Business Partner, and must be made at least 6 weeks in advance. Benefits continue during unpaid leave; pension contributions pause.
+  - heading: 6. Questions
+    body: |
+      Contact your HR Business Partner or raise a ticket in PeopleHub under "Leave and absence".

@@ -1,0 +1,25 @@
+# TRAP (conflict pair with POL-SEC-003): older IT rules on passwords.
+# Rotation and length differ from the 2026 Security standard.
+doc_id: POL-IT-002
+title: Password Policy
+department: IT
+acl_groups: [general]
+version: "2.3"
+updated_at: 2024-05-20
+owner: IT Operations
+sections:
+  - heading: 1. Scope
+    body: |
+      This policy applies to all Quillfield user accounts.
+  - heading: 2. Password requirements
+    body: |
+      - Passwords must be at least **12 characters** long.
+      - Passwords must include upper-case and lower-case letters, a number and a symbol.
+      - Passwords must be changed **every 90 days**.
+      - You cannot reuse any of your last 10 passwords.
+  - heading: 3. Multi-factor authentication
+    body: |
+      Multi-factor authentication (MFA) is required for email and the VPN. Use the Authenticator app or SMS codes.
+  - heading: 4. Account lockout
+    body: |
+      Accounts lock after 5 failed sign-in attempts. Contact the IT service desk to unlock your account.

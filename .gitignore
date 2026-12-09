@@ -1,0 +1,29 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node / Angular
+node_modules/
+web/dist/
+web/.angular/
+
+# Generated data (rebuild with: uv run python data/seed/build_corpus.py)
+data/corpus/
+
+# Eval output
+eval/reports/*
+!eval/reports/.gitkeep
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

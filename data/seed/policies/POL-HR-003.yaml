@@ -1,0 +1,38 @@
+doc_id: POL-HR-003
+title: Compensation Bands and Salary Review
+department: HR
+acl_groups: [hr]
+version: "2026.1"
+updated_at: 2026-02-20
+owner: Total Rewards
+classification: Confidential
+sections:
+  - heading: 1. Confidentiality
+    body: |
+      This document is Confidential and is shared with HR only. Do not forward it to managers or employees. Managers receive individual recommendations through the salary review tool.
+  - heading: 2. 2026 salary bands (United States)
+    body: |
+      Annual base salary bands by level, in USD. Other countries use local bands derived from these with a location factor.
+    table:
+      columns: [Level, Title (Engineering), Minimum, Midpoint, Maximum]
+      rows:
+        - [L1, Associate Engineer, "78,000", "92,000", "106,000"]
+        - [L2, Engineer, "98,000", "116,000", "134,000"]
+        - [L3, Senior Engineer, "128,000", "150,000", "172,000"]
+        - [L4, Staff Engineer, "160,000", "186,000", "212,000"]
+        - [L5, Senior Staff Engineer, "192,000", "222,000", "252,000"]
+        - [L6, Principal Engineer, "228,000", "262,000", "296,000"]
+        - [L7, Distinguished Engineer, "270,000", "310,000", "350,000"]
+  - heading: 3. Annual salary review
+    body: |
+      The salary review runs once a year. Recommendations are due on 15 March and new salaries take effect on **1 April**.
+
+      - The 2026 merit increase budget is **4.0%** of base payroll for each department.
+      - Employees rated "Exceeds" or above may receive up to 8% merit increase.
+      - Employees on a performance improvement plan are not eligible for a merit increase.
+  - heading: 4. Promotions
+    body: |
+      Promotions take effect on 1 April or 1 October. A promotion increase is normally **8% to 12%** of base salary, and the new salary must be at least the minimum of the new band.
+  - heading: 5. Equity refresh
+    body: |
+      Employees at L3 and above are eligible for an annual equity refresh grant, decided during the salary review. Grants vest over 4 years with quarterly vesting and no cliff.

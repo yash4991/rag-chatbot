@@ -1,0 +1,39 @@
+doc_id: POL-FIN-001
+title: Travel and Expense Policy
+department: Finance
+acl_groups: [general]
+version: "4.2"
+updated_at: 2026-02-10
+owner: Finance Operations
+sections:
+  - heading: 1. Scope
+    body: |
+      This policy covers business travel and work-related expenses for all employees. Spending company money should be reasonable and necessary for the business.
+  - heading: 2. Booking travel
+    body: |
+      Book all flights, hotels and trains through **TravelDesk**. Bookings made elsewhere are reimbursed only if they cost less than the TravelDesk price for the same trip.
+
+      - Flights under 6 hours: economy class.
+      - Flights of 6 hours or more: premium economy.
+      - Flights of 10 hours or more: business class, with VP approval before booking.
+      - Book flights at least 14 days in advance where possible.
+  - heading: 3. Hotel and meal limits
+    body: |
+      Hotel limits are per night, before taxes. Meal per diem covers all meals and tips for one full travel day.
+    table:
+      columns: [City tier, Example cities, Hotel limit per night, Meal per diem]
+      rows:
+        - [Tier 1, "New York, San Francisco, London, Tokyo, Zurich", 300 USD, 90 USD]
+        - [Tier 2, "Chicago, Berlin, Singapore, Sydney, Toronto", 220 USD, 70 USD]
+        - [Tier 3, All other cities, 160 USD, 55 USD]
+    after_table: |
+      On the first and last day of a trip, the meal per diem is 75% of the full amount.
+  - heading: 4. Other travel costs
+    body: |
+      - Personal car use is reimbursed at 0.67 USD per mile.
+      - Taxis and ride-hailing are allowed when public transport is impractical or after 21:00.
+      - Airport lounge access, seat upgrades and in-flight Wi-Fi for personal use are not reimbursed.
+      - Alcohol is not reimbursed, except client entertainment approved in advance by a director.
+  - heading: 5. Submitting expenses
+    body: |
+      Submit expense claims in **SpendWise** within **30 days** of the expense. Attach an itemised receipt for every expense over 25 USD. Claims older than 90 days are not reimbursed. Reimbursements are paid with the next payroll run after manager approval.
