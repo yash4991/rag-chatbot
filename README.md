@@ -38,10 +38,34 @@ uv run python data/seed/build_corpus.py
 uv run python scripts/check_env.py
 ```
 
+## Run Atlas
+
+Index the documents (about 1–2 minutes; re-runs skip unchanged files):
+
+```powershell
+uv run python -m api.rag.ingest
+```
+
+Start the API:
+
+```powershell
+uv run uvicorn api.main:app --reload --reload-dir api --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, start the web app and open http://localhost:4200:
+
+```powershell
+npm --prefix web install; npm --prefix web start
+```
+
+Without a Gemini key, Atlas answers with local `qwen3:8b`. The first answer after starting is slow (~20 s) while the model loads into GPU memory.
+
 ## Local URLs
 
 | Service | URL |
 | --- | --- |
+| Atlas web app | http://localhost:4200 |
+| Atlas API docs | http://127.0.0.1:8000/docs |
 | Langfuse | http://localhost:3000 (login: `admin@atlas.local`, password in `.env`) |
 | Qdrant dashboard | http://localhost:6333/dashboard |
 | Postgres | `localhost:5432` (databases `atlas` and `langfuse`) |
@@ -50,7 +74,7 @@ uv run python scripts/check_env.py
 
 ```
 api/        FastAPI app (rag/, agent/, guardrails/, tests/)
-web/        Angular app (Phase 1)
+web/        Angular chat app
 eval/       datasets, eval suite, reports
 data/seed/  corpus sources and generator
 scripts/    setup and environment checks

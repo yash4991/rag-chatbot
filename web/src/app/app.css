@@ -1,0 +1,51 @@
+/* Layout only; shared look and feel lives in src/styles.css. */
+:host {
+  display: block;
+  height: 100dvh;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: 'top' 'thread' 'composer';
+  height: 100%;
+}
+
+.layout.with-panel {
+  grid-template-columns: 1fr minmax(320px, 420px);
+  grid-template-areas: 'top top' 'thread panel' 'composer panel';
+}
+
+.topbar {
+  grid-area: top;
+}
+
+.thread {
+  grid-area: thread;
+  overflow-y: auto;
+  padding: 24px max(16px, calc((100% - 760px) / 2));
+}
+
+.composer {
+  grid-area: composer;
+}
+
+.panel {
+  grid-area: panel;
+  overflow-y: auto;
+}
+
+@media (max-width: 800px) {
+  .layout.with-panel {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'top' 'thread' 'composer';
+  }
+
+  .panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    max-height: 60dvh;
+    z-index: 10;
+  }
+}
