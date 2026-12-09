@@ -87,13 +87,20 @@ def main() -> int:
         key = env.get("GEMINI_API_KEY", "")
         if not key:
             raise RuntimeError("GEMINI_API_KEY is empty in .env")
-        r = httpx.get(
-            "https://generativelanguage.googleapis.com/v1beta/models/" + env["GEMINI_MODEL"],
+        # A real (tiny) generation call: a model can still be listed after Google retires it
+        # for new keys, so only generating proves it works.
+        r = httpx.post(
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            + env["GEMINI_MODEL"]
+            + ":generateContent",
             headers={"x-goog-api-key": key},
-            timeout=10,
+            json={"contents": [{"parts": [{"text": "Reply with exactly: ok"}]}]},
+            timeout=60,
         )
-        r.raise_for_status()
-        return f"{env['GEMINI_MODEL']} available"
+        if r.status_code != 200:
+            message = r.json().get("error", {}).get("message", r.text)[:160]
+            raise RuntimeError(f"{env['GEMINI_MODEL']}: HTTP {r.status_code}: {message}")
+        return f"{env['GEMINI_MODEL']} answered a test prompt"
 
     def corpus():
         manifest = ROOT / "data" / "corpus" / "manifest.yaml"

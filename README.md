@@ -6,7 +6,7 @@ See [docs/PLAN.md](docs/PLAN.md) for the full plan.
 
 ## Stack
 
-FastAPI · LangGraph · Qdrant · Postgres · Langfuse (self-hosted) · Ollama (`qwen3:8b`, `bge-m3`) · Gemini 2.5 Flash · Angular 20
+FastAPI · LangGraph · Qdrant · Postgres · Langfuse (self-hosted) · Ollama (`qwen3:8b`, `bge-m3`) · Gemini 3.5 Flash-Lite · Angular 20
 
 ## Quick start (Windows)
 

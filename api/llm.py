@@ -1,4 +1,4 @@
-"""Chat models: Gemini 2.5 Flash and local qwen3:8b, each the other's fallback."""
+"""Chat models: Gemini 3.5 Flash-Lite and local qwen3:8b, each the other's fallback."""
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import Runnable
@@ -23,11 +23,11 @@ def ollama_model() -> BaseChatModel:
 
 def gemini_model() -> BaseChatModel:
     s = get_settings()
+    # No temperature or thinking_budget: gemini-3.5-flash-lite uses fixed sampling defaults
+    # and rejects thinking_budget=0 (HTTP 400). It always does a small amount of reasoning.
     return ChatGoogleGenerativeAI(
         model=s.gemini_model,
         google_api_key=s.gemini_api_key,
-        temperature=TEMPERATURE,
-        thinking_budget=0,  # no hidden reasoning tokens: faster, uses less quota
         max_retries=1,  # fail fast on 429s and fall back to Ollama
     )
 

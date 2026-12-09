@@ -4,7 +4,7 @@ Dec 9, 2026 · @Yash · Replaces v1 and v2
 
 We will build **Atlas**, a knowledge assistant for a fictional company. It answers employee questions over policy PDFs and an engineering handbook, cites its sources, respects per-team permissions, and says "I don't know" when the sources lack the answer.
 
-Everything runs on your PC; only calls to Gemini 2.5 Flash leave the machine. The build is **5 phases, about 40 hours (3–4 weeks at 10–12 h/week)**. Every phase ends in something you can demo.
+Everything runs on your PC; only calls to Gemini 3.5 Flash-Lite leave the machine. The build is **5 phases, about 40 hours (3–4 weeks at 10–12 h/week)**. Every phase ends in something you can demo.
 
 The rule for this plan: **one straightforward way to do each thing, no optional extras.**
 
@@ -15,7 +15,7 @@ The rule for this plan: **one straightforward way to do each thing, no optional 
 | 1 | Open-source, free stack | LangChain/LangGraph, Langfuse (self-hosted), Angular 20, Docker, Qdrant, Postgres |
 | 2 | Runs locally | Docker Compose for the databases and Langfuse; Ollama runs natively on Windows using the GPU |
 | 3 | Free embeddings | `bge-m3` through Ollama: local, unlimited, no API key |
-| 4 | LLMs: Gemini 2.5 Flash + local | Gemini 2.5 Flash (free tier) and Ollama `qwen3:8b`, switched by one config value, each the other's fallback |
+| 4 | LLMs: Gemini 3.5 Flash-Lite + local | Gemini 3.5 Flash-Lite (free tier) and Ollama `qwen3:8b`, switched by one config value, each the other's fallback |
 | 5 | Python + FastAPI | Python 3.12, FastAPI, Pydantic v2, uv |
 | 6 | Demonstrates interview topics | Guardrails, access control, tracing, evals, agentic retrieval, streaming; see the Interview map |
 
@@ -53,7 +53,7 @@ flowchart TD
 
     RET <--> Q[(Qdrant)]
     AG <--> PG[(Postgres<br/>chat history · feedback)]
-    GEN --> LLM[Gemini 2.5 Flash ⇄ Ollama qwen3:8b]
+    GEN --> LLM[Gemini 3.5 Flash-Lite ⇄ Ollama qwen3:8b]
     AG -.traces.-> LF[Langfuse]
 
     subgraph Ingestion [Ingestion script]
@@ -70,7 +70,7 @@ Chunking, retrieval, reranking and prompt building are plain Python functions wi
 | Frontend | Angular 20 (standalone components, signals), Angular Material, SSE via `fetch` |
 | API | Python 3.12, FastAPI, Pydantic v2, uv |
 | Agent | LangGraph 1.x + LangChain (`init_chat_model`, text splitters) |
-| LLMs | Gemini 2.5 Flash (free tier) and Ollama `qwen3:8b` (used for every local step) |
+| LLMs | Gemini 3.5 Flash-Lite (free tier) and Ollama `qwen3:8b` (used for every local step) |
 | Dense embeddings | `bge-m3` via Ollama |
 | Keyword search + rerank | Qdrant FastEmbed: BM25 sparse vectors and a small cross-encoder reranker, both in-process on CPU |
 | Vector store | Qdrant (one container) |
@@ -108,7 +108,9 @@ ollama pull bge-m3
 - Turn off Qwen3's "thinking" mode (`think: false`) for every call to keep latency low.
 - When Gemini is the answer provider, the condense and grade steps still run on local `qwen3:8b` to save Gemini quota.
 
-**Gemini 2.5 Flash:** create a free API key in Google AI Studio and put it in `.env`. The free tier has low request limits and free-tier prompts may be used by Google, so only synthetic data is sent. Check that 2.5 Flash is still on the free tier before Phase 1.
+**Gemini 3.5 Flash-Lite:** create a free API key in Google AI Studio and put it in `.env`. The free tier has low request limits and free-tier prompts may be used by Google, so only synthetic data is sent.
+
+*Changed in Phase 1:* the plan originally used Gemini 2.5 Flash, but Google retired `gemini-2.5-flash` and `gemini-2.5-flash-lite` for new API keys (404 "no longer available to new users"). `gemini-3.5-flash-lite` is the replacement Google's error names; it answers in ~1.5 s. It always does a little reasoning (`thinking_budget=0` is not accepted). The model name is one value in `.env` (`GEMINI_MODEL`), and `scripts/check_env.py` makes a real test call to catch retirements like this.
 
 ## Component design
 
@@ -134,7 +136,7 @@ If the best rerank score is below a threshold, return no context, and the agent 
 | Condense | `qwen3:8b` | Turns a follow-up into a standalone question |
 | Retrieve | — | Calls the retrieval function |
 | Grade | `qwen3:8b` | Is the context relevant? If not, rewrite the query and retry once |
-| Generate | Gemini 2.5 Flash or `qwen3:8b` | Answer using only the sources, citing `[S1]…[Sn]`, streamed |
+| Generate | Gemini 3.5 Flash-Lite or `qwen3:8b` | Answer using only the sources, citing `[S1]…[Sn]`, streamed |
 | Verify | — | Every cited source must exist; otherwise say "I don't know" |
 
 Chat history is saved in Postgres by conversation ID.

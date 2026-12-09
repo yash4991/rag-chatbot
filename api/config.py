@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     # LLMs
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_chat_model: str = "qwen3:8b"
     ollama_embed_model: str = "bge-m3"
