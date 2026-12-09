@@ -1,0 +1,141 @@
+<div class="layout" [class.with-panel]="selected()">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">A</span>
+      <div>
+        <h1>Atlas</h1>
+        <p>Quillfield knowledge assistant</p>
+      </div>
+    </div>
+
+    @if (config(); as cfg) {
+      <label class="model-picker">
+        <span>Model</span>
+        <select [ngModel]="provider()" (ngModelChange)="provider.set($event)" [disabled]="busy()">
+          <option value="gemini" [disabled]="!cfg.providers.gemini.available">
+            {{ cfg.providers.gemini.model }}{{ cfg.providers.gemini.available ? '' : ' (no API key)' }}
+          </option>
+          <option value="ollama">{{ cfg.providers.ollama.model }} (local)</option>
+        </select>
+      </label>
+    }
+  </header>
+
+  <main class="thread" #thread>
+    @if (configError(); as err) {
+      <div class="banner error">{{ err }}</div>
+    }
+
+    @if (messages().length === 0) {
+      <section class="empty">
+        <h2>Ask about Quillfield policies and the engineering handbook</h2>
+        <div class="examples">
+          @for (q of examples; track q) {
+            <button type="button" (click)="send(q)">{{ q }}</button>
+          }
+        </div>
+      </section>
+    }
+
+    @for (m of messages(); track $index) {
+      @if (m.role === 'user') {
+        <div class="msg user"><div class="bubble">{{ m.text }}</div></div>
+      } @else {
+        <div class="msg assistant">
+          <div class="bubble">
+            @if (m.status === 'retrieving') {
+              <p class="muted pulse">Searching documents…</p>
+            }
+
+            @if (m.text) {
+              <div
+                class="answer"
+                [innerHTML]="md.render(m.text, sourceIds(m))"
+                (click)="onAnswerClick($event, m)"
+              ></div>
+            } @else if (m.status === 'streaming') {
+              <p class="muted pulse">Writing answer…</p>
+            }
+
+            @if (m.error) {
+              <p class="error-text">{{ m.error }}</p>
+            }
+            @if (m.status === 'stopped') {
+              <p class="muted">Stopped.</p>
+            }
+
+            @if (m.sources?.length) {
+              <div class="sources">
+                <span class="label">Sources</span>
+                @for (s of m.sources; track s.id) {
+                  <button
+                    type="button"
+                    class="source-chip"
+                    [class.cited]="isCited(m, s.id)"
+                    [class.active]="selected()?.chunk_id === s.chunk_id"
+                    (click)="openSource(m, s.id)"
+                    [title]="s.title + (s.section ? ' › ' + s.section : '')"
+                  >
+                    <b>{{ s.id }}</b> {{ s.title }}
+                  </button>
+                }
+              </div>
+            }
+
+            @if (m.status === 'done') {
+              <div class="meta">
+                <span>{{ m.model }}</span>
+                <span>first token {{ seconds(m.firstTokenMs) }}</span>
+                <span>total {{ seconds(m.latencyMs) }}</span>
+                @if (m.traceUrl) {
+                  <a [href]="m.traceUrl" target="_blank" rel="noopener">View trace ↗</a>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+  </main>
+
+  <form class="composer" (submit)="$event.preventDefault(); send()">
+    <textarea
+      rows="1"
+      placeholder="Ask a question…  (Enter to send, Shift+Enter for a new line)"
+      [ngModel]="draft()"
+      (ngModelChange)="draft.set($event)"
+      name="question"
+      (keydown)="onKeydown($event)"
+      maxlength="2000"
+    ></textarea>
+    @if (busy()) {
+      <button type="button" class="secondary" (click)="stop()">Stop</button>
+    } @else {
+      <button type="submit" [disabled]="!draft().trim()">Send</button>
+    }
+  </form>
+
+  @if (selected(); as s) {
+    <aside class="panel" aria-label="Source details">
+      <div class="panel-head">
+        <span class="badge">{{ s.id }}</span>
+        <button type="button" class="close" (click)="selected.set(null)" aria-label="Close">×</button>
+      </div>
+      <h3>{{ s.title }}</h3>
+      @if (s.section) {
+        <p class="section">{{ s.section }}</p>
+      }
+      <dl>
+        <dt>Document</dt>
+        <dd>{{ s.doc_id }} · {{ s.source_type === 'policy_pdf' ? 'PDF policy' : 'Handbook page' }}</dd>
+        <dt>Updated</dt>
+        <dd>{{ s.updated_at }}</dd>
+        <dt>Similarity</dt>
+        <dd>{{ s.score.toFixed(3) }}</dd>
+        <dt>Access</dt>
+        <dd>{{ s.acl_groups.join(', ') }}</dd>
+      </dl>
+      <div class="snippet" [innerHTML]="md.render(s.text)"></div>
+    </aside>
+  }
+</div>

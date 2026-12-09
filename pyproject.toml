@@ -45,3 +45,4 @@ target-version = "py312"
 
 [tool.pytest.ini_options]
 testpaths = ["api/tests", "data/seed"]
+pythonpath = ["."]

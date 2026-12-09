@@ -7,7 +7,7 @@ import time
 
 import httpx
 
-client = httpx.Client(base_url="http://localhost:11434", timeout=300)
+client = httpx.Client(base_url="http://127.0.0.1:11434", timeout=300)
 QUESTION = "In one sentence, what is retrieval-augmented generation?"
 
 for model in ["qwen3:8b"]:

@@ -40,6 +40,28 @@ jobs:
       - name: Build the seed corpus
         run: uv run python data/seed/build_corpus.py
 
+  web:
+    name: Build (Angular)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies (from package-lock.json)
+        run: npm ci
+
+      - name: Production build
+        run: npx ng build
+
   compose:
     name: Validate docker-compose.yml
     runs-on: ubuntu-latest
