@@ -1,0 +1,29 @@
+doc_id: POL-SEC-002
+title: Security Incident Response Policy
+department: Security
+acl_groups: [engineering]
+version: "1.3"
+updated_at: 2026-01-20
+owner: Security Engineering
+classification: Confidential
+sections:
+  - heading: 1. Scope
+    body: |
+      This policy covers security incidents: unauthorised access, malware, data leaks, account takeover and similar events. Service outages without a security cause follow the Engineering on-call process instead.
+  - heading: 2. Reporting
+    body: |
+      Report a suspected security incident immediately in the **#sec-incidents** Slack channel or by email to security@quillfield.example. Do not try to investigate on your own, and do not delete evidence.
+  - heading: 3. Severity levels
+    table:
+      columns: [Severity, Example, Security team response, Updates to leadership]
+      rows:
+        - [S1 Critical, "Confirmed breach of customer data; active attacker in production", 15 minutes, Every hour]
+        - [S2 High, "Compromised employee account with production access", 1 hour, Every 4 hours]
+        - [S3 Medium, "Malware on a single laptop, contained", 1 business day, Daily]
+        - [S4 Low, "Phishing email reported, no click", 3 business days, Weekly summary]
+  - heading: 4. Personal data breaches
+    body: |
+      If personal data may have been exposed, Legal must be told within 4 hours. Where the law requires it, regulators are notified within **72 hours** of the company becoming aware of the breach. The Data Protection Officer decides whether affected individuals must be told.
+  - heading: 5. After the incident
+    body: |
+      Every S1 and S2 incident has a blameless post-incident review within 10 business days. Actions from the review are tracked as Jira tickets with an owner and due date.

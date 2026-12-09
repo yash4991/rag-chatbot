@@ -1,0 +1,28 @@
+# TRAP (conflict pair with POL-IT-002): newer Security standard with different rules.
+doc_id: POL-SEC-003
+title: Authentication Standard
+department: Security
+acl_groups: [general]
+version: "1.0"
+updated_at: 2026-04-01
+owner: Security Engineering
+sections:
+  - heading: 1. Purpose
+    body: |
+      This standard sets the minimum requirements for signing in to Quillfield systems, following current NIST guidance.
+  - heading: 2. Passwords
+    body: |
+      - Passwords must be at least **14 characters** long. Long passphrases are encouraged.
+      - There are no character-type rules (no forced symbols or numbers).
+      - **Do not change passwords on a schedule.** Change a password only if it may have been exposed.
+      - Passwords are checked against lists of breached passwords when set.
+      - Store all work passwords in the company password manager, **1Password**.
+  - heading: 3. Multi-factor authentication
+    body: |
+      Phishing-resistant MFA is required for **all** company applications: a hardware security key or a passkey. SMS codes are no longer accepted. IT issues two security keys to every employee.
+  - heading: 4. Single sign-on
+    body: |
+      All new applications must use single sign-on through the company identity provider. Local accounts are allowed only for break-glass administrator access, stored in 1Password and reviewed quarterly.
+  - heading: 5. Exceptions
+    body: |
+      Exceptions to this standard need approval from the Head of Security Engineering and are reviewed every 6 months. Contact security@quillfield.example.

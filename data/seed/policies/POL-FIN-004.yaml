@@ -1,0 +1,32 @@
+doc_id: POL-FIN-004
+title: Quarterly Close Procedure
+department: Finance
+acl_groups: [finance]
+version: "1.6"
+updated_at: 2025-12-01
+owner: Financial Controller
+sections:
+  - heading: 1. Purpose
+    body: |
+      The quarterly close produces accurate financial statements within 8 business days (BD) of quarter end. This procedure lists each step, its deadline and its owner.
+  - heading: 2. Close calendar
+    table:
+      columns: [Business day, Task, Owner]
+      rows:
+        - [BD1, "Accounts payable cut-off; all invoices received by quarter end are entered", Accounts Payable]
+        - [BD2, Revenue cut-off and deferred revenue schedule updated, Revenue Accounting]
+        - [BD3, "Accruals booked for goods and services received but not invoiced", General Ledger]
+        - [BD4, Payroll and commission journals posted, Payroll Accounting]
+        - [BD5, Balance sheet reconciliations completed, General Ledger]
+        - [BD6, Flux analysis of the income statement, FP&A]
+        - [BD7, Management review of draft financial statements, Financial Controller]
+        - [BD8, Close sign-off, Financial Controller and CFO]
+  - heading: 3. Flux analysis threshold
+    body: |
+      Explain every income statement line where the change from the previous quarter is **more than 10% and more than 50,000 USD**. Explanations are written in the close checklist and reviewed by the Financial Controller.
+  - heading: 4. Revenue recognition
+    body: |
+      Subscription revenue is recognised evenly over the subscription term. Implementation services are recognised as delivered, based on hours worked. Multi-year contracts paid upfront are recorded as deferred revenue and released monthly.
+  - heading: 5. Journal entry approval
+    body: |
+      Manual journal entries over 25,000 USD need approval from a second accountant. Entries over 250,000 USD need Financial Controller approval. No one may approve their own journal entry.

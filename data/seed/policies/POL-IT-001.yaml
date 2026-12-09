@@ -1,0 +1,32 @@
+doc_id: POL-IT-001
+title: Acceptable Use Policy
+department: IT
+acl_groups: [general]
+version: "3.2"
+updated_at: 2026-04-15
+owner: IT Operations
+sections:
+  - heading: 1. Scope
+    body: |
+      This policy applies to everyone who uses Quillfield devices, networks, accounts or data, including contractors.
+  - heading: 2. Personal use
+    body: |
+      Limited personal use of company devices is allowed if it does not interfere with work, cost the company money, or break any other policy. Do not store personal files larger than 10 GB on company devices.
+  - heading: 3. Prohibited activities
+    body: |
+      - Installing software that is not in the Self Service catalogue without IT approval.
+      - Disabling or bypassing endpoint protection, disk encryption or the VPN.
+      - Sharing your account or password with anyone, including IT staff.
+      - Accessing, storing or sharing illegal, offensive or pirated content.
+      - Using company systems for cryptocurrency mining.
+  - heading: 4. Using AI tools
+    body: |
+      Only approved AI tools may be used with company data. Approved tools are listed in the Self Service catalogue and currently include **Atlas** (the internal knowledge assistant) and the company-licensed coding assistant.
+
+      Never paste Confidential or Restricted information into public AI tools or chatbots. Public and Internal information may be used with public AI tools if no customer data is included.
+  - heading: 5. Monitoring
+    body: |
+      Quillfield monitors company devices and networks for security purposes, in line with local law. Monitoring does not include reading personal messages unless required by a legal investigation approved by Legal and HR.
+  - heading: 6. Breaches
+    body: |
+      Breaking this policy may lead to disciplinary action. Report suspected misuse to it-help@quillfield.example.

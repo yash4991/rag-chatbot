@@ -1,0 +1,28 @@
+doc_id: POL-SEC-001
+title: Information Classification Standard
+department: Security
+acl_groups: [general]
+version: "2.0"
+updated_at: 2025-08-15
+owner: Security Engineering
+sections:
+  - heading: 1. Purpose
+    body: |
+      All Quillfield information is classified into one of four levels. The level decides who can see the information and how it must be stored and shared. When unsure, treat information as Confidential.
+  - heading: 2. Classification levels
+    table:
+      columns: [Level, Examples, Who can access, Handling rules]
+      rows:
+        - [Public, "Marketing website, published blog posts, public API docs", Anyone, No restrictions]
+        - [Internal, "Engineering handbook, org charts, internal announcements", All employees and approved contractors, "Share only inside the company; not on public AI tools with customer data"]
+        - [Confidential, "Customer data, financial forecasts, contracts, salary data", Named teams with a business need, "Encrypted at rest and in transit; share only through approved tools; label documents"]
+        - [Restricted, "Production secrets, encryption keys, payment card data, investigation files", Small named groups approved by Security, "Stored only in approved vaults; access logged and reviewed quarterly; never sent by email"]
+  - heading: 3. Labelling
+    body: |
+      Documents classified Confidential or Restricted must show the classification in the header or footer. Data stores must record their classification in the data catalogue.
+  - heading: 4. Sharing outside the company
+    body: |
+      Confidential information may be shared with a third party only under a signed non-disclosure agreement. Restricted information may not leave company systems without written approval from the Head of Security Engineering.
+  - heading: 5. Retention and disposal
+    body: |
+      Keep information only as long as needed (see the data retention guide in the Engineering handbook). Delete Confidential and Restricted data using secure deletion; paper copies go in locked shredding bins.

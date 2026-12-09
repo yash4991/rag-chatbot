@@ -1,0 +1,34 @@
+doc_id: POL-HR-002
+title: Hybrid and Remote Work Policy
+department: HR
+acl_groups: [general]
+version: "2.0"
+updated_at: 2026-03-01
+owner: People Operations
+sections:
+  - heading: 1. Purpose
+    body: |
+      Quillfield works in a hybrid model. This policy sets out how many days employees work from the office, when fully remote work is allowed, and what equipment support the company provides. Version 2.0 replaces version 1.0 (June 2023) in full.
+  - heading: 2. Hybrid schedule
+    body: |
+      Employees work from their assigned office at least **2 days per week** and may work remotely for up to **3 days per week**.
+
+      - Tuesday and Wednesday are company-wide anchor days. Teams should plan meetings and workshops on anchor days.
+      - Managers may ask for additional office days for onboarding, planning weeks or customer visits, with at least one week's notice.
+      - New employees work from the office at least 3 days per week during their first 4 weeks.
+  - heading: 3. Fully remote roles
+    body: |
+      A role can be fully remote only with written approval from the department VP and the HR Business Partner. Fully remote employees attend an office in person at least once per quarter; the company pays reasonable travel costs under the Travel and Expense Policy (POL-FIN-001).
+  - heading: 4. Working from another country
+    body: |
+      Employees may work from a country other than their employment country for up to **20 working days per calendar year**. Submit the request in PeopleHub at least 3 weeks in advance; HR checks tax and immigration rules before approval. Working from a sanctioned country is never allowed.
+  - heading: 5. Home office support
+    table:
+      columns: [Item, Amount, How to claim]
+      rows:
+        - [Home office setup (one-time), 500 USD, "Expense claim with receipts within 6 months of joining."]
+        - [Internet allowance, 40 USD per month, "Paid automatically through payroll."]
+        - [Monitor and peripherals, Provided by IT, "Request through the IT service portal."]
+  - heading: 6. Expectations
+    body: |
+      Remote employees keep core hours of 10:00 to 16:00 local time, keep their calendar status up to date, and join video calls with the camera on for team meetings. Confidential and Restricted information must not be viewed in public places (see POL-SEC-001).

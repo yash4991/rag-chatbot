@@ -1,0 +1,38 @@
+# Contains (fictional) personal data on purpose, to test PII masking.
+doc_id: POL-HR-005
+title: Workplace Investigation Procedure
+department: HR
+acl_groups: [hr]
+version: "1.2"
+updated_at: 2025-09-01
+owner: Employee Relations
+classification: Confidential
+sections:
+  - heading: 1. Purpose
+    body: |
+      This procedure guides HR staff through investigating complaints of misconduct, harassment, discrimination or retaliation. It is for HR use only.
+  - heading: 2. Timeline
+    table:
+      columns: [Step, Deadline]
+      rows:
+        - [Acknowledge the complaint in writing, Within 2 business days]
+        - [Assign an investigator with no conflict of interest, Within 5 business days]
+        - [Interview the complainant, the respondent and witnesses, Within 15 business days]
+        - [Write the investigation report, Within 25 business days]
+        - [Communicate the outcome to both parties, Within 30 business days of the complaint]
+  - heading: 3. Conducting interviews
+    body: |
+      - Interviews are held in private, with a second HR staff member taking notes.
+      - Interviewees may bring a colleague for support; the colleague may not answer for them.
+      - Remind every interviewee that retaliation is prohibited and is itself a disciplinary matter.
+      - Store all notes in the restricted Employee Relations case folder, never in email.
+  - heading: 4. Possible outcomes
+    body: |
+      Outcomes range from no action, through coaching or a written warning, to dismissal. Serious cases are reviewed with Legal before any decision. Records are kept for 6 years after the case closes.
+  - heading: 5. Contacts
+    body: |
+      Investigations lead: Priya Raman, priya.raman@quillfield.example, phone +1 555 0142.
+
+      Employee Relations deputy: Marcus Holt, marcus.holt@quillfield.example, phone +1 555 0177.
+
+      The anonymous ethics hotline is 1-800-555-0199, available 24 hours a day.
