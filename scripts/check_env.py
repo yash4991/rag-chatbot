@@ -75,8 +75,12 @@ def main() -> int:
         wanted = [env["OLLAMA_CHAT_MODEL"], env["OLLAMA_EMBED_MODEL"]]
         missing = [m for m in wanted if m not in have]
         if missing:
-            raise RuntimeError("missing models: " + ", ".join(missing)
-                               + "  ->  ollama pull " + " / ollama pull ".join(missing))
+            raise RuntimeError(
+                "missing models: "
+                + ", ".join(missing)
+                + "  ->  ollama pull "
+                + " / ollama pull ".join(missing)
+            )
         return ", ".join(wanted)
 
     def gemini_key():
