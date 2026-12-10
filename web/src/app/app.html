@@ -1,4 +1,4 @@
-<div class="layout" [class.with-panel]="selected()">
+<div class="layout" [class.with-panel]="selected()" [class.with-side]="session()">
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">A</span>
@@ -10,7 +10,7 @@
 
     <div class="spacer"></div>
     @if (messages().length) {
-      <button type="button" class="secondary small" (click)="newChat()">New chat</button>
+      <button type="button" class="secondary small mobile-only" (click)="newChat()">New chat</button>
     }
     @if (session(); as s) {
       <div class="who" [title]="'Can read: ' + s.user.groups.join(', ')">
@@ -31,6 +31,38 @@
       </label>
     }
   </header>
+
+  @if (session()) {
+    <nav class="side" aria-label="Conversations">
+      <button type="button" class="new-chat" (click)="newChat()" [disabled]="!messages().length">
+        + New chat
+      </button>
+      @if (conversations().length) {
+        <ul>
+          @for (c of conversations(); track c.id) {
+            <li>
+              <button
+                type="button"
+                [class.current]="c.id === conversationId()"
+                [attr.aria-current]="c.id === conversationId() ? 'page' : null"
+                [disabled]="busy()"
+                (click)="openConversation(c.id)"
+                [title]="c.title"
+              >
+                <span class="title">{{ c.title }}</span>
+                <small>
+                  {{ c.questions }} {{ c.questions === 1 ? 'question' : 'questions' }} ·
+                  {{ when(c.updated_at) }}
+                </small>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted empty-list">Your past chats will show here.</p>
+      }
+    </nav>
+  }
 
   <main class="thread" #thread>
     @if (configError(); as err) {
@@ -78,7 +110,7 @@
             @if (m.text) {
               <div
                 class="answer"
-                [innerHTML]="md.render(m.text, sourceIds(m))"
+                [innerHTML]="md.render(m.text, m.sourcesSaved === false ? null : sourceIds(m))"
                 (click)="onAnswerClick($event, m)"
               ></div>
             }
@@ -119,7 +151,9 @@
                   <span>{{ m.model }}</span>
                   <span>first token {{ seconds(m.firstTokenMs) }}</span>
                 }
-                <span>total {{ seconds(m.latencyMs) }}</span>
+                @if (m.latencyMs != null) {
+                  <span>total {{ seconds(m.latencyMs) }}</span>
+                }
                 @if (m.traceUrl) {
                   <a [href]="m.traceUrl" target="_blank" rel="noopener">View trace ↗</a>
                 }

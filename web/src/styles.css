@@ -108,6 +108,24 @@ select:disabled {
   background: var(--surface);
 }
 
+/* Phones: the top bar holds the brand, user, sign-out and model picker; let it wrap. */
+@media (max-width: 800px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .brand p,
+  .model-picker > span {
+    display: none;
+  }
+
+  .model-picker select {
+    max-width: 150px;
+  }
+}
+
 /* Empty state */
 .empty {
   margin-top: 12vh;
@@ -311,6 +329,70 @@ select:disabled {
 
 .topbar .who small {
   color: var(--muted);
+}
+
+/* Conversation list */
+.side {
+  padding: 12px 10px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.side .new-chat {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  text-align: left;
+  font-weight: 600;
+}
+
+.side .new-chat:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+.side ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.side li button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+
+.side li button:not(:disabled):hover {
+  background: var(--bg);
+}
+
+.side li button.current {
+  background: var(--accent-soft);
+}
+
+.side .title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.9rem;
+}
+
+.side small,
+.side .empty-list {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.side .empty-list {
+  margin: 12px 4px;
 }
 
 /* Sign-in */

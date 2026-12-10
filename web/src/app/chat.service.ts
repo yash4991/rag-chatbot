@@ -2,7 +2,15 @@ import { Injectable, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_URL } from './api-url';
-import { ApiConfig, ChatEvent, DemoUser, Provider, Session } from './chat.models';
+import {
+  ApiConfig,
+  ChatEvent,
+  ConversationSummary,
+  DemoUser,
+  Provider,
+  Session,
+  StoredMessage,
+} from './chat.models';
 
 const SESSION_KEY = 'atlas.session';
 
@@ -44,6 +52,19 @@ export class ChatService {
     this.session.set(null);
   }
 
+  async listConversations(): Promise<ConversationSummary[]> {
+    const res = await fetch(`${API_URL}/conversations`, { headers: this.headers() });
+    this.checkAuth(res);
+    if (!res.ok) throw new Error(`GET /conversations failed: ${res.status}`);
+    return res.json();
+  }
+
+  async getConversation(id: string): Promise<StoredMessage[]> {
+    const res = await fetch(`${API_URL}/conversations/${id}`, { headers: this.headers() });
+    this.checkAuth(res);
+    if (!res.ok) throw new Error(`GET /conversations/${id} failed: ${res.status}`);
+    return (await res.json()).messages;
+  }
   /** Thumbs up (true) or down (false) on an answer; recorded as a score on its trace. */
   async sendFeedback(traceId: string, up: boolean): Promise<void> {
     const res = await fetch(`${API_URL}/feedback`, {

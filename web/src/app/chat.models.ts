@@ -103,8 +103,38 @@ export interface ChatMessage {
   model?: string | null;
   traceId?: string;
   feedback?: 'up' | 'down';
+  sourcesSaved?: boolean; // false for answers saved before sources were stored
   traceUrl?: string | null;
   latencyMs?: number;
   firstTokenMs?: number | null;
   error?: string;
+}
+
+/** A past conversation, for the sidebar. */
+export interface ConversationSummary {
+  id: string;
+  title: string; // the start of its first question
+  updated_at: string;
+  questions: number;
+}
+
+/** What the API saved with an answer, to redraw it later (the `done` event plus more). */
+export interface AnswerDetails {
+  cited: string[];
+  model: string | null;
+  standalone: string | null;
+  rejected: string | null;
+  blocked: boolean;
+  latency_ms: number;
+  first_token_ms: number | null;
+  sources: Source[];
+  steps: AgentStep[];
+}
+
+export interface StoredMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  trace_id: string | null;
+  details: AnswerDetails | null;
+  created_at: string;
 }

@@ -14,14 +14,18 @@ import { marked } from 'marked';
 export class MarkdownRenderer {
   private readonly sanitizer = inject(DomSanitizer);
 
-  render(markdown: string, knownSources: string[] = []): SafeHtml {
+  /** `knownSources` null means the sources weren't saved (older answers): plain labels. */
+  render(markdown: string, knownSources: string[] | null = []): SafeHtml {
     const html = marked.parse(markdown, { async: false, gfm: true, breaks: false });
     const clean = this.sanitizer.sanitize(SecurityContext.HTML, html) ?? '';
-    const withChips = clean.replace(/\[(S\d+)\]/g, (match, id: string) =>
-      knownSources.includes(id)
+    const withChips = clean.replace(/\[(S\d+)\]/g, (match, id: string) => {
+      if (knownSources === null) {
+        return `<span class="cite" title="Sources weren't saved for this older answer">${id}</span>`;
+      }
+      return knownSources.includes(id)
         ? `<button type="button" class="cite" data-source="${id}">${id}</button>`
-        : `<span class="cite cite-unknown" title="Not one of the retrieved sources">${id}</span>`,
-    );
+        : `<span class="cite cite-unknown" title="Not one of the retrieved sources">${id}</span>`;
+    });
     return this.sanitizer.bypassSecurityTrustHtml(withChips);
   }
 }

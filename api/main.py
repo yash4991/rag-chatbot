@@ -18,6 +18,9 @@ check rejects the answer, when personal data is masked, when the agent abstained
 calling the model, or when the input check refused the question.
 
 POST /feedback {trace_id, value: 1 | 0, comment?} records thumbs up/down as a Langfuse score.
+
+GET /conversations lists the signed-in user's past chats; GET /conversations/{id} loads one
+(404 unless it is theirs).
 """
 
 import json
@@ -141,6 +144,19 @@ async def feedback(req: FeedbackRequest, user: User = Depends(current_user)) -> 
     langfuse.flush()
 
 
+@app.get("/conversations")
+async def list_conversations(user: User = Depends(current_user)) -> list[dict]:  # noqa: B008
+    return await run_in_threadpool(history.conversations, user.username)
+
+
+@app.get("/conversations/{conversation_id}")
+async def get_conversation(conversation_id: UUID, user: User = Depends(current_user)) -> dict:  # noqa: B008
+    msgs = await run_in_threadpool(history.messages, str(conversation_id), user.username)
+    if msgs is None:  # also when it exists but belongs to someone else: don't reveal which
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found")
+    return {"id": str(conversation_id), "messages": msgs}
+
+
 def trace_url(trace_id: str | None) -> str | None:
     """Link to the trace in Langfuse, or None if Langfuse is down: tracing must never stop chat.
 
@@ -213,6 +229,7 @@ async def chat_events(req: ChatRequest, user: User) -> AsyncIterator[str]:
                 "groups": user.groups,  # from the verified token, never from the request
             }
             final: dict = {}
+            steps: list[dict] = []  # every node's steps (inal keeps only the last node's)
             first_token_ms = None
             async for mode, payload in agent.astream(
                 inputs,
@@ -232,6 +249,7 @@ async def chat_events(req: ChatRequest, user: User) -> AsyncIterator[str]:
                         continue
                     final.update(update)
                     for step in update.get("steps", []):
+                        steps.append(step)
                         yield sse("step", step)
                     if node == "retrieve":
                         yield sse(
@@ -248,22 +266,33 @@ async def chat_events(req: ChatRequest, user: User) -> AsyncIterator[str]:
                     "blocked": final.get("blocked", False),
                 }
             )
-            yield sse(
-                "done",
-                {
-                    "answer": answer,
-                    "cited": final.get("cited", []),
-                    "model": final.get("model"),
-                    "standalone": final.get("standalone"),
-                    "rejected": final.get("rejected"),
-                    "blocked": final.get("blocked", False),
-                    "latency_ms": round((time.perf_counter() - started) * 1000),
-                    "first_token_ms": first_token_ms,
-                },
-            )
+            done = {
+                "answer": answer,
+                "cited": final.get("cited", []),
+                "model": final.get("model"),
+                "standalone": final.get("standalone"),
+                "rejected": final.get("rejected"),
+                "blocked": final.get("blocked", False),
+                "latency_ms": round((time.perf_counter() - started) * 1000),
+                "first_token_ms": first_token_ms,
+            }
+            yield sse("done", done)
+            # Saved with the answer so the conversation list can redraw it later.
+            details = {
+                **done,
+                "sources": [s.to_dict() for s in final.get("sources", [])],
+                "steps": steps,
+            }
+            del details["answer"]
             try:
                 await run_in_threadpool(
-                    history.append, conversation_id, user.username, req.question, answer, trace_id
+                    history.append,
+                    conversation_id,
+                    user.username,
+                    req.question,
+                    answer,
+                    trace_id,
+                    details,
                 )
             except Exception:
                 log.exception("could not save chat history")

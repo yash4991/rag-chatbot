@@ -62,7 +62,7 @@ Without a Gemini key, Atlas answers with local `qwen3:8b`. The first answer afte
 
 Sign in as one of three demo users: Alice (Engineering), Bob (HR) or Carol (Finance). Each can read different documents, so the same question can get different answers: ask "What is the salary band for a Staff Engineer?" as Alice, then as Bob. Rate answers with 👍/👎; ratings show as `user_feedback` scores on the trace in Langfuse.
 
-Follow-up questions ("And for Tier 2 cities?") use the conversation so far; **New chat** starts over. Under each answer, **How Atlas answered** shows each agent step: the standalone question, the search results with scores, the relevance grade, any retry, and the citation check, each with its latency.
+Follow-up questions ("And for Tier 2 cities?") use the conversation so far; **New chat** starts over. Past chats are listed in the sidebar; reopening one restores its sources and debug details, and you can carry on asking. Under each answer, **How Atlas answered** shows each agent step: the standalone question, the search results with scores, the relevance grade, any retry, and the citation check, each with its latency.
 
 Guardrails: questions that look like prompt injections are refused before any search; personal emails and phone numbers are masked when documents are indexed and again in answers.
 

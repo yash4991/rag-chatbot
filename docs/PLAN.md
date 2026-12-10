@@ -158,9 +158,10 @@ Chat history is saved in Postgres by conversation ID, in a plain `chat_messages`
 | `GET /auth/users`, `POST /auth/login` | List the demo users; return a JWT for one |
 | `POST /chat` | SSE stream: `meta`, `step`, `citations`, `token`, `done` (with trace ID) |
 | `POST /feedback` | Thumbs up/down, sent to Langfuse as a score |
+| `GET /conversations`, `GET /conversations/{id}` | The user's past chats; one chat's messages (404 unless it is theirs) |
 | `GET /config`, `GET /health` | Model picker data; health check |
 
-*Not built:* `GET /conversations` and the conversation list. Chat history is kept per conversation for follow-ups, but past chats are not listed; it wasn't in any phase's scope.
+*Added after Phase 4:* the conversation list, which no phase had covered. Each saved answer also stores its details (sources, cited IDs, model, agent steps) as JSON, so a past chat reopens with working citations and debug panel. Answers saved before that show their text only. Saved sources are what the user could read at the time; if their groups later shrink, old chats still show those sources, just as they still show the answers.
 
 ### 5. Angular frontend
 
