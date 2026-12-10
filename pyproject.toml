@@ -24,7 +24,7 @@ dependencies = [
     "pymupdf4llm>=0.0.17",
     "pyyaml>=6.0",
     # Tracing
-    "langfuse>=3.0",
+    "langfuse>=4.18,<5",
     # Seed data
     "reportlab>=4.2",
     "httpx>=0.27",
@@ -35,9 +35,13 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.7",
 ]
+eval = [
+    "ragas>=0.4.4",
+]
 
 [tool.uv]
 package = false
+default-groups = ["dev", "eval"]
 
 [tool.ruff]
 line-length = 100

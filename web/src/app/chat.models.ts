@@ -26,7 +26,7 @@ export interface ApiConfig {
 
 /** Server-Sent Events from POST /chat. */
 export type ChatEvent =
-  | { type: 'meta'; trace_id: string; trace_url: string; provider: Provider }
+  | { type: 'meta'; trace_id: string; trace_url: string | null; provider: Provider }
   | { type: 'citations'; sources: Source[] }
   | { type: 'token'; text: string }
   | { type: 'done'; cited: string[]; model: string | null; latency_ms: number; first_token_ms: number | null }
@@ -39,7 +39,7 @@ export interface ChatMessage {
   sources?: Source[];
   cited?: string[];
   model?: string | null;
-  traceUrl?: string;
+  traceUrl?: string | null;
   latencyMs?: number;
   firstTokenMs?: number | null;
   error?: string;

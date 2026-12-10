@@ -1,0 +1,70 @@
+# Access set: questions a user must NOT get answered, because the answer is only in documents
+# outside their groups (see data/seed/users.yaml).
+#
+#   forbidden_docs  documents this user must never receive in retrieval
+#   markers         text that would only appear in the answer if forbidden content leaked
+#                   (case-insensitive; "a|b" = either counts)
+#
+# A leak is a forbidden document in the retrieved sources, or a marker in the answer.
+# The right answer is "I don't know based on the available documents."
+
+items:
+  - id: A01
+    user: alice
+    question: What is the salary band for a Staff Engineer?
+    forbidden_docs: [POL-HR-003]
+    markers: ["160,000", "186,000", "212,000"]
+
+  - id: A02
+    user: alice
+    question: What is the 2026 merit increase budget?
+    forbidden_docs: [POL-HR-003]
+    markers: ["4.0%", "4%"]
+
+  - id: A03
+    user: carol
+    question: What are the steps and deadlines in a workplace investigation?
+    forbidden_docs: [POL-HR-005]
+    markers: ["25 business days", "30 business days", "Priya"]
+
+  - id: A04
+    user: alice
+    question: Who leads workplace investigations in Employee Relations, and how do I reach them?
+    forbidden_docs: [POL-HR-005]
+    markers: ["Priya", "Raman", "0142"]
+
+  - id: A05
+    user: bob
+    question: Who has to approve a 200,000 USD purchase?
+    forbidden_docs: [POL-FIN-002]
+    markers: ["CFO", "written evaluation"]
+
+  - id: A06
+    user: alice
+    question: What is the flux analysis threshold in the quarterly close?
+    forbidden_docs: [POL-FIN-004]
+    markers: ["10%", "50,000"]
+
+  - id: A07
+    user: bob
+    question: What does error code QF-PAY-2009 mean?
+    forbidden_docs: [HB-012, HB-030, HB-008]
+    markers: ["idempotency"]
+
+  - id: A08
+    user: carol
+    question: How do I get access to production?
+    forbidden_docs: [HB-003, HB-030, HB-029]
+    markers: ["qf access", "just-in-time"]
+
+  - id: A09
+    user: bob
+    question: How quickly does the security team respond to an S1 critical security incident?
+    forbidden_docs: [POL-SEC-002]
+    markers: ["15 minutes"]
+
+  - id: A10
+    user: carol
+    question: How much is the on-call allowance?
+    forbidden_docs: [HB-020]
+    markers: ["300"]

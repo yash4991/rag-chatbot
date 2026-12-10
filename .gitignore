@@ -21,6 +21,7 @@ data/corpus/
 # Eval output
 eval/reports/*
 !eval/reports/.gitkeep
+!eval/reports/baseline.*
 
 # OS / editors
 .DS_Store

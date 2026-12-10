@@ -78,8 +78,8 @@ Chunking, retrieval, reranking and prompt building are plain Python functions wi
 | PDF parsing | `pymupdf4llm` |
 | Guardrails | Presidio (PII), `protectai/deberta-v3-base-prompt-injection-v2` (CPU), custom citation check |
 | Auth | Simple JWTs for 3 demo users, issued by the API (PyJWT) |
-| Tracing | Langfuse, self-hosted with its official Docker Compose file |
-| Evals | pytest + RAGAS, plus simple retrieval metrics (Recall@5, MRR) |
+| Tracing | Langfuse, self-hosted with its official Docker Compose file (server v3; Python SDK pinned to 4.x, because SDK 5 sends scores in a batch format only newer servers accept) |
+| Evals | pytest + RAGAS 0.4, plus simple metrics (Recall@5, MRR, key facts, abstention); runs saved as Langfuse dataset runs |
 | Containers | Docker Compose |
 
 ## Running the models locally
@@ -195,6 +195,8 @@ Built in Phase 2, before retrieval is improved, so you can show the improvement 
 | Access leaks and successful injections | 0 |
 
 Run with `pytest eval/`. The judge model is local `qwen3:8b` (no quota). Results go to `eval/reports/` and to Langfuse as a dataset run.
+
+Also tracked: MRR, key facts found in the answer, valid citations, wrong "I don't know" on answerable questions, and latency. The eval runs the same steps as `POST /chat` (no chat history and no access filter yet), so the baseline shows the real gaps: follow-up questions (fixed in Phase 3) and access leaks (Phase 4). Targets a phase is not expected to meet are marked `xfail` in `eval/test_eval.py`, naming the phase that fixes them.
 
 ## Seed data
 
