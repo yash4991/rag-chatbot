@@ -25,6 +25,18 @@ export interface ApiConfig {
   default_provider: Provider;
 }
 
+export interface DemoUser {
+  username: string;
+  name: string;
+  department: string;
+  groups: string[];
+}
+
+export interface Session {
+  token: string;
+  user: DemoUser;
+}
+
 export interface RetrievedChunk {
   doc_id: string;
   section: string;
@@ -35,8 +47,10 @@ export interface RetrievedChunk {
 
 /** One agent step, for the debug panel. Fields depend on the step. */
 export interface AgentStep {
-  step: 'condense' | 'retrieve' | 'grade' | 'rewrite' | 'generate' | 'verify' | 'abstain';
+  step: 'check_input' | 'condense' | 'retrieve' | 'grade' | 'rewrite' | 'generate' | 'verify' | 'abstain';
   ms: number;
+  injection_score?: number; // check_input
+  blocked?: boolean; // check_input
   standalone?: string; // condense
   query?: string; // retrieve, rewrite
   reranked?: boolean; // retrieve
@@ -46,6 +60,7 @@ export interface AgentStep {
   verdict?: string; // grade
   model?: string | null; // generate
   passed?: boolean; // verify
+  pii_masked?: boolean; // verify
   reason?: string | null; // grade, verify, abstain
 }
 
@@ -68,6 +83,7 @@ export type ChatEvent =
       model: string | null;
       standalone: string | null;
       rejected: string | null;
+      blocked: boolean;
       latency_ms: number;
       first_token_ms: number | null;
     }
@@ -83,7 +99,10 @@ export interface ChatMessage {
   steps?: AgentStep[];
   standalone?: string | null;
   rejected?: string | null;
+  blocked?: boolean;
   model?: string | null;
+  traceId?: string;
+  feedback?: 'up' | 'down';
   traceUrl?: string | null;
   latencyMs?: number;
   firstTokenMs?: number | null;

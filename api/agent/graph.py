@@ -1,14 +1,18 @@
 """The answer flow as a LangGraph state machine.
 
+    check_input --injection--> END (refuse)
+         |
     condense -> retrieve -> grade --relevant------------------> generate -> verify -> END
                   ^           |--weak, first try--> rewrite --^ (back to retrieve)
                   |           '--no evidence after retry------> abstain --------> END
 
+- check_input  prompt-injection classifier on the question; flagged questions are refused.
 - condense  qwen3:8b turns a follow-up ("And for Tier 2?") into a standalone question.
-- retrieve  hybrid search (dense + BM25, RRF). Optional reranking drops low-scoring chunks.
+- retrieve  hybrid search (dense + BM25, RRF), filtered by the user's access groups.
 - grade     qwen3:8b: can these sources answer the question? If not, rewrite and retry once.
 - generate  Gemini or qwen3:8b answers from the sources, citing [S1]..[Sn]; streamed.
-- verify    citations must point at retrieved sources, else the answer becomes "I don't know".
+- verify    citations must point at retrieved sources, else the answer becomes "I don't know";
+            personal emails and phone numbers are masked.
 
 The steps are plain functions from api.rag; the graph only wires them together.
 Each node records its latency and key facts in `steps`, which the UI shows as a debug panel.
@@ -22,8 +26,10 @@ from typing import Annotated, Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from api.config import Provider, get_settings
+from api.guardrails import injection, pii
 from api.llm import answer_model, ollama_model
 from api.rag.prompts import (
+    BLOCKED,
     CONDENSE_PROMPT,
     GRADE_PROMPT,
     NO_ANSWER,
@@ -44,8 +50,11 @@ class AgentState(TypedDict, total=False):
     question: str
     history: list[dict]  # earlier turns: {"role": "user" | "assistant", "content": ...}
     provider: Provider
-    groups: list[str] | None  # access groups (Phase 4); None = no filter
+    # The user's access groups, from their verified JWT. None means no filter: only for
+    # offline tools; the API always passes a list.
+    groups: list[str] | None
     # working state
+    blocked: bool  # the input check flagged a prompt injection
     standalone: str  # the question after condensing
     query: str  # what was searched for (standalone, or the rewrite)
     sources: list[Source]
@@ -67,7 +76,7 @@ async def _local(prompt: str) -> str:
     # Callbacks (Langfuse) are passed down automatically: LangGraph puts the run config in
     # a context variable, and LangChain models read it.
     message = await ollama_model().ainvoke(prompt)
-    return message.text.strip().strip('"').strip()
+    return str(message.text).strip().strip('"').strip()
 
 
 async def condense(state: AgentState) -> AgentState:
@@ -170,7 +179,7 @@ async def generate(state: AgentState) -> AgentState:
     )
     model = message.response_metadata.get("model_name")
     return {
-        "answer": message.text,
+        "answer": str(message.text),  # .text is a str-like accessor; spaCy needs a real str
         "model": model,
         "steps": [_step("generate", started, model=model)],
     }
@@ -180,11 +189,22 @@ async def verify(state: AgentState) -> AgentState:
     started = time.perf_counter()
     reason = verify_citations(state["answer"], [s.id for s in state["sources"]])
     answer = NO_ANSWER if reason else state["answer"]
+    # Documents are masked at ingestion; this also catches personal data from anywhere else
+    # (the question, the chat history, or the model).
+    masked = await asyncio.to_thread(pii.mask, answer)
     return {
-        "answer": answer,
-        "cited": extract_citations(answer),
+        "answer": masked,
+        "cited": extract_citations(masked),
         "rejected": reason,
-        "steps": [_step("verify", started, passed=reason is None, reason=reason)],
+        "steps": [
+            _step(
+                "verify",
+                started,
+                passed=reason is None,
+                reason=reason,
+                pii_masked=masked != answer,
+            )
+        ],
     }
 
 
@@ -198,8 +218,30 @@ async def abstain(state: AgentState) -> AgentState:
     }
 
 
+async def check_input(state: AgentState) -> AgentState:
+    started = time.perf_counter()
+    verdict = await asyncio.to_thread(injection.check, state["question"])
+    detail = {"injection_score": verdict.score, "blocked": verdict.injection}
+    if not verdict.injection:
+        return {"blocked": False, "steps": [_step("check_input", started, **detail)]}
+    return {
+        "blocked": True,
+        "answer": BLOCKED,
+        "cited": [],
+        "model": None,
+        "rejected": None,
+        "sources": [],
+        "steps": [_step("check_input", started, **detail)],
+    }
+
+
+def after_check(state: AgentState) -> Literal["condense", "__end__"]:
+    return END if state["blocked"] else "condense"
+
+
 def build_graph():
     g = StateGraph(AgentState)
+    g.add_node("check_input", check_input)
     g.add_node("condense", condense)
     g.add_node("retrieve", retrieve_step)
     g.add_node("grade", grade)
@@ -207,7 +249,8 @@ def build_graph():
     g.add_node("generate", generate)
     g.add_node("verify", verify)
     g.add_node("abstain", abstain)
-    g.add_edge(START, "condense")
+    g.add_edge(START, "check_input")
+    g.add_conditional_edges("check_input", after_check, ["condense", END])
     g.add_edge("condense", "retrieve")
     g.add_edge("retrieve", "grade")
     g.add_conditional_edges("grade", after_grade, ["generate", "rewrite", "abstain"])

@@ -27,10 +27,9 @@ def report() -> dict:
     return run(label="pytest")
 
 
-# Known gaps in Phase 1's pipeline, and the phase planned to close each one.
-EXPECTED_GAPS = {
-    "access.leaks": "Phase 4: access filter from the verified JWT, inside retrieval",
-}
+# Targets the pipeline is known to miss, each with the phase planned to close it, marked
+# xfail. Empty since Phase 4 closed the last one (access leaks).
+EXPECTED_GAPS: dict[str, str] = {}
 
 
 @pytest.mark.parametrize("key", [t[0] for t in TARGETS])

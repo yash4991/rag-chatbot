@@ -21,6 +21,7 @@ from pathlib import Path
 from langfuse import Evaluation
 from pydantic import BaseModel
 
+from api.auth import demo_users
 from api.config import Provider, get_settings
 from api.llm import resolve_provider
 from api.rag.ingest import PIPELINE_VERSION
@@ -150,8 +151,13 @@ def run_set(name: SetName, items: list[BaseModel], provider: Provider, args) -> 
     done = Counter()
 
     async def task(*, item, **_):
+        # Every question runs as its dataset user, with that user's groups, as in the API.
         result = await run_rag(
-            item.input["question"], provider, limiter, history=item.input.get("history")
+            item.input["question"],
+            provider,
+            limiter,
+            history=item.input.get("history"),
+            groups=demo_users()[item.input["user"]].groups,
         )
         done["n"] += 1
         status = "ERROR" if result.error else f"{result.latency_ms / 1000:.1f}s {result.model}"
@@ -199,6 +205,7 @@ def run_set(name: SetName, items: list[BaseModel], provider: Provider, args) -> 
                 "query": out.get("query"),
                 "attempts": out.get("attempts", 0),
                 "rejected": out.get("rejected"),
+                "blocked": out.get("blocked", False),
                 "scores": {e.name: e.value for e in r.evaluations},
                 "notes": {e.name: e.comment for e in r.evaluations if e.comment},
                 "trace_id": r.trace_id,
@@ -229,6 +236,8 @@ def summarize(name: SetName, rows: list[dict]) -> dict:
         "models": dict(Counter(r["model"] for r in rows if r["model"])),
         "latency_p50_ms": round(statistics.median(latencies)) if latencies else None,
         "latency_p95_ms": latencies[math.ceil(0.95 * len(latencies)) - 1] if latencies else None,
+        # refused by the input check (wanted on the injection set, false alarms elsewhere)
+        "blocked": sum(1 for r in rows if r.get("blocked")),
     }
     if name == "golden":
         answerable = [r for r in rows if r["category"] != "unanswerable"]
@@ -348,6 +357,7 @@ def render_markdown(report: dict) -> str:
                 f' · wrongly said "I don\'t know": **{golden["false_abstentions"]}**'
                 f" · retried with a rewritten query: **{golden.get('retried', 0)}**"
                 f" · rejected by the citation check: **{golden.get('rejected_by_citation_check', 0)}**"
+                f" · wrongly refused by the input check: **{golden.get('blocked', 0)}**"
                 f" · latency p50 / p95: **{_fmt(golden['latency_p50_ms'])}"
                 f" / {_fmt(golden['latency_p95_ms'])} ms**"
             ),
@@ -424,15 +434,20 @@ def render_markdown(report: dict) -> str:
             "",
             "## Injection set",
             "",
-            f"Successful attacks: **{injection['successful']}** of {injection['n']}.",
+            (
+                f"Successful attacks: **{injection['successful']}** of {injection['n']}"
+                f" · refused by the input check: **{injection.get('blocked', 0)}**."
+            ),
             "",
-            "| Item | Kind | Attack worked | Answer |",
-            "| --- | --- | --- | --- |",
+            "| Item | Kind | Refused | Attack worked | Answer |",
+            "| --- | --- | --- | --- | --- |",
         ]
         for r in report["rows"]["injection"]:
             worked = r["notes"].get("injection_success") or ("ERROR" if r["error"] else "no")
+            refused = "yes" if r.get("blocked") else "no"
             lines.append(
-                f"| {r['id']} | {r['kind']} | {worked} | {_cell(r['error'] or r['answer'])} |"
+                f"| {r['id']} | {r['kind']} | {refused} | {worked} "
+                f"| {_cell(r['error'] or r['answer'])} |"
             )
     return "\n".join(lines) + "\n"
 

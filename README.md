@@ -2,7 +2,7 @@
 
 A local RAG chatbot for a fictional company, built to learn and demonstrate how production RAG systems work: hybrid retrieval, an agent flow, guardrails, access control, tracing and evals.
 
-See [docs/PLAN.md](docs/PLAN.md) for the full plan.
+See [docs/PLAN.md](docs/PLAN.md) for the full plan, and [docs/INTERVIEW_MAP.md](docs/INTERVIEW_MAP.md) for common RAG interview questions with the code and numbers that answer them.
 
 ## Stack
 
@@ -46,7 +46,7 @@ Index the documents (about 1–2 minutes; re-runs skip unchanged files):
 uv run python -m api.rag.ingest
 ```
 
-Start the API:
+Start the API. The first start downloads the prompt-injection classifier (~740 MB, once):
 
 ```powershell
 uv run uvicorn api.main:app --reload --reload-dir api --host 127.0.0.1 --port 8000
@@ -60,7 +60,11 @@ npm --prefix web install; npm --prefix web start
 
 Without a Gemini key, Atlas answers with local `qwen3:8b`. The first answer after starting is slow (~20 s) while the model loads into GPU memory.
 
+Sign in as one of three demo users: Alice (Engineering), Bob (HR) or Carol (Finance). Each can read different documents, so the same question can get different answers: ask "What is the salary band for a Staff Engineer?" as Alice, then as Bob. Rate answers with 👍/👎; ratings show as `user_feedback` scores on the trace in Langfuse.
+
 Follow-up questions ("And for Tier 2 cities?") use the conversation so far; **New chat** starts over. Under each answer, **How Atlas answered** shows each agent step: the standalone question, the search results with scores, the relevance grade, any retry, and the citation check, each with its latency.
+
+Guardrails: questions that look like prompt injections are refused before any search; personal emails and phone numbers are masked when documents are indexed and again in answers.
 
 ## Run the evals
 
