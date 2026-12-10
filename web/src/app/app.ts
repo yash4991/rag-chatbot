@@ -7,7 +7,9 @@ import {
   ApiConfig,
   ChatEvent,
   ChatMessage,
+  ConversationSummary,
   DemoUser,
+  StoredMessage,
   Provider,
   Source,
 } from './chat.models';
@@ -49,6 +51,7 @@ export class App implements OnInit {
   private readonly chat = inject(ChatService);
   protected readonly session = this.chat.session;
   protected readonly users = signal<DemoUser[]>([]);
+  protected readonly conversations = signal<ConversationSummary[]>([]);
   protected readonly md = inject(MarkdownRenderer);
   private readonly thread = viewChild<ElementRef<HTMLElement>>('thread');
 
@@ -74,8 +77,32 @@ export class App implements OnInit {
       this.config.set(config);
       this.provider.set(config.default_provider);
       this.users.set(await this.chat.getUsers());
+      if (this.session()) await this.refreshConversations();
     } catch {
       this.configError.set('Cannot reach the Atlas API at port 8000. Is it running?');
+    }
+  }
+
+  /** Reload the sidebar list (after sign-in and after each answer, which may start a chat). */
+  protected async refreshConversations(): Promise<void> {
+    try {
+      this.conversations.set(await this.chat.listConversations());
+    } catch {
+      // The list is a convenience: chatting still works without it.
+    }
+  }
+
+  /** Open a past conversation: its messages, sources and debug steps, as they were saved. */
+  protected async openConversation(id: string): Promise<void> {
+    if (this.busy() || id === this.conversationId()) return;
+    try {
+      const stored = await this.chat.getConversation(id);
+      this.selected.set(null);
+      this.conversationId.set(id);
+      this.messages.set(stored.map(toChatMessage));
+      this.scrollToBottom();
+    } catch {
+      await this.refreshConversations(); // it may be gone; show the current list
     }
   }
 
@@ -105,6 +132,8 @@ export class App implements OnInit {
         }),
       complete: () => {
         if (this.busy()) this.patchLast({ status: 'done' });
+        // The server saves the answer before closing the stream, so the list is current now.
+        this.refreshConversations();
       },
     });
   }
@@ -112,11 +141,13 @@ export class App implements OnInit {
   protected async signIn(username: string): Promise<void> {
     await this.chat.signIn(username);
     this.newChat();
+    await this.refreshConversations();
   }
 
   /** Signing out also clears the chat: the next user must not see the last one's answers. */
   protected signOut(): void {
     this.newChat();
+    this.conversations.set([]);
     this.chat.signOut();
   }
 
@@ -169,6 +200,15 @@ export class App implements OnInit {
 
   protected isCited(message: ChatMessage, id: string): boolean {
     return message.cited?.includes(id) ?? false;
+  }
+
+  /** "14:05" today, "3 Dec" otherwise. */
+  protected when(iso: string): string {
+    const d = new Date(iso);
+    const today = d.toDateString() === new Date().toDateString();
+    return today
+      ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
   }
 
   protected seconds(ms: number | null | undefined): string {
@@ -239,4 +279,27 @@ export class App implements OnInit {
       if (el) el.scrollTop = el.scrollHeight;
     });
   }
+}
+
+/** A saved message, shaped like one that was just streamed. */
+function toChatMessage(m: StoredMessage): ChatMessage {
+  if (m.role === 'user') return { role: 'user', text: m.content };
+  const d = m.details;
+  return {
+    role: 'assistant',
+    text: m.content,
+    status: 'done',
+    traceId: m.trace_id ?? undefined,
+    // Answers saved before details were stored come back as plain text.
+    sourcesSaved: d != null,
+    sources: d?.sources ?? [],
+    cited: d?.cited ?? [],
+    steps: d?.steps ?? [],
+    model: d?.model ?? null,
+    standalone: d?.standalone ?? null,
+    rejected: d?.rejected ?? null,
+    blocked: d?.blocked ?? false,
+    latencyMs: d?.latency_ms,
+    firstTokenMs: d?.first_token_ms ?? null,
+  };
 }

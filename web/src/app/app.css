@@ -17,8 +17,28 @@
   grid-template-areas: 'top top' 'thread panel' 'composer panel';
 }
 
+.layout.with-side {
+  grid-template-columns: 240px 1fr;
+  grid-template-areas: 'top top' 'side thread' 'side composer';
+}
+
+.layout.with-side.with-panel {
+  grid-template-columns: 240px 1fr minmax(320px, 420px);
+  grid-template-areas: 'top top top' 'side thread panel' 'side composer panel';
+}
+
 .topbar {
   grid-area: top;
+}
+
+.mobile-only {
+  display: none;
+}
+
+.side {
+  grid-area: side;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .thread {
@@ -37,9 +57,20 @@
 }
 
 @media (max-width: 800px) {
-  .layout.with-panel {
+  .layout.with-panel,
+  .layout.with-side,
+  .layout.with-side.with-panel {
     grid-template-columns: 1fr;
     grid-template-areas: 'top' 'thread' 'composer';
+  }
+
+  /* No room for the list on a phone; the top bar shows a New chat button instead. */
+  .side {
+    display: none;
+  }
+
+  .mobile-only {
+    display: inline-block;
   }
 
   .panel {
