@@ -72,6 +72,18 @@ async def chat(req: ChatRequest) -> StreamingResponse:
     )
 
 
+def trace_url(trace_id: str | None) -> str | None:
+    """Link to the trace in Langfuse, or None if Langfuse is down: tracing must never stop chat.
+
+    The SDK looks up the project ID over HTTP the first time, so this can fail.
+    """
+    try:
+        return get_langfuse().get_trace_url(trace_id=trace_id)
+    except Exception:  # noqa: BLE001 - any tracing failure only loses the link
+        log.warning("Langfuse unreachable; answering without a trace link")
+        return None
+
+
 def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
@@ -90,11 +102,7 @@ async def chat_events(req: ChatRequest) -> AsyncIterator[str]:
         trace_id = langfuse.get_current_trace_id()
         yield sse(
             "meta",
-            {
-                "trace_id": trace_id,
-                "trace_url": langfuse.get_trace_url(trace_id=trace_id),
-                "provider": provider,
-            },
+            {"trace_id": trace_id, "trace_url": trace_url(trace_id), "provider": provider},
         )
         try:
             # 1. Retrieve

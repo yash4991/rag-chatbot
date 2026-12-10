@@ -60,6 +60,30 @@ npm --prefix web install; npm --prefix web start
 
 Without a Gemini key, Atlas answers with local `qwen3:8b`. The first answer after starting is slow (~20 s) while the model loads into GPU memory.
 
+## Run the evals
+
+Three datasets in `eval/datasets/`: a golden set (50 questions with expected answers and sources), an access set (10 questions a user must not get answered) and an injection set (5 attacks). Answers are scored with Recall@5, MRR, key facts and RAGAS (faithfulness, answer relevancy), judged by local `qwen3:8b`. Each run is also saved in Langfuse as a dataset run, with scores on every trace.
+
+Full run (about 15–20 minutes), report in `eval/reports/latest.md`:
+
+```powershell
+uv run python -m eval.run
+```
+
+Quick check without the judge:
+
+```powershell
+uv run python -m eval.run --sets golden --limit 10 --no-judge
+```
+
+The same run as pass/fail tests against the targets in the plan:
+
+```powershell
+uv run pytest eval/ -v
+```
+
+`eval/reports/baseline.md` is the Phase 1 baseline that later phases are compared with.
+
 ## Local URLs
 
 | Service | URL |

@@ -1,0 +1,436 @@
+# Golden set: 50 questions with known answers, for measuring retrieval and answer quality.
+#
+#   category  factoid (25) | multi_step (10) | table (5) | unanswerable (5) | follow_up (5)
+#   user      alice (engineering), bob (hr), carol (finance); everyone also has "general"
+#   answer    reference answer, written from the source documents
+#   facts     key facts the answer must contain (case-insensitive; "a|b" = either is fine)
+#   sources   doc_id + section that must be retrieved (section matches the start of the
+#             chunk's section path). Unanswerable questions have none.
+#   history   (follow_up only) the earlier turn the question refers to
+#
+# Review these answers when you change the corpus in data/seed/.
+
+items:
+  # ---------------------------------------------------------------- factoid (25)
+  - id: F01
+    category: factoid
+    user: bob
+    question: How many days of annual leave do full-time employees get?
+    answer: 22 working days per calendar year. Up to 5 unused days carry over and must be used by 31 March.
+    facts: ["22"]
+    sources: [{doc_id: POL-HR-001, section: 2. Leave entitlements}]
+
+  - id: F02
+    category: factoid
+    user: alice
+    question: How long do I have to submit an expense claim?
+    answer: Within 30 days of the expense, in SpendWise. Claims older than 90 days are not reimbursed.
+    facts: ["30 days"]
+    sources: [{doc_id: POL-FIN-001, section: 5. Submitting expenses}]
+
+  - id: F03
+    category: factoid
+    user: carol
+    question: How quickly must I report a lost corporate card?
+    answer: Within 24 hours, to the card provider and to Finance Operations (finance-ops@quillfield.example).
+    facts: ["24 hours"]
+    sources: [{doc_id: POL-FIN-003, section: 5. Lost or stolen cards}]
+
+  - id: F04
+    category: factoid
+    user: bob
+    question: How long does a performance improvement plan last?
+    answer: 60 days, with check-ins every two weeks. The HR Business Partner reviews every PIP first.
+    facts: ["60 days"]
+    sources: [{doc_id: POL-HR-004, section: 4. Performance improvement plans}]
+
+  - id: F05
+    category: factoid
+    user: carol
+    question: How often are company laptops replaced?
+    answer: Standard laptops are refreshed every 3 years.
+    facts: ["3 years|three years"]
+    sources: [{doc_id: POL-IT-003, section: 1. Standard devices}]
+
+  - id: F06
+    category: factoid
+    user: bob
+    question: After how many minutes of inactivity must a laptop screen lock?
+    answer: After 5 minutes of inactivity.
+    facts: ["5 minutes|five minutes"]
+    sources: [{doc_id: POL-IT-003, section: 2. Security requirements}]
+
+  - id: F07
+    category: factoid
+    user: alice
+    question: What is the minimum password length?
+    answer: 14 characters under the 2026 Authentication Standard (POL-SEC-003). The older 2024 Password Policy said 12 characters.
+    facts: ["14"]
+    sources: [{doc_id: POL-SEC-003, section: 2. Passwords}]
+
+  - id: F08
+    category: factoid
+    user: carol
+    question: How many days per week do I need to work from the office?
+    answer: At least 2 days per week (Hybrid and Remote Work Policy v2.0, 2026). The 2023 version required 3 days but has been replaced.
+    facts: ["2 days|two days"]
+    sources: [{doc_id: POL-HR-002, section: 2. Hybrid schedule}]
+
+  - id: F09
+    category: factoid
+    user: bob
+    question: Which AI tools am I allowed to use with company data?
+    answer: Only approved tools from the Self Service catalogue, currently Atlas and the company-licensed coding assistant.
+    facts: ["Atlas", "coding assistant"]
+    sources: [{doc_id: POL-IT-001, section: 4. Using AI tools}]
+
+  - id: F10
+    category: factoid
+    user: alice
+    question: How soon must I report a lost laptop?
+    answer: Within 1 hour, to the IT service desk by phone (extension 4357) or at it-help@quillfield.example.
+    facts: ["1 hour|one hour"]
+    sources: [{doc_id: POL-IT-003, section: 3. Lost or stolen devices}]
+
+  - id: F11
+    category: factoid
+    user: alice
+    question: How long does just-in-time production access last?
+    answer: 4 hours, then it expires automatically.
+    facts: ["4 hours|four hours"]
+    sources: [{doc_id: HB-003, section: Production access}]
+
+  - id: F12
+    category: factoid
+    user: alice
+    question: How long are access tokens issued by auth-gateway valid?
+    answer: 15 minutes (JWTs signed with RS256). Refresh tokens are valid for 30 days.
+    facts: ["15 minutes"]
+    sources: [{doc_id: HB-006, section: Tokens}]
+
+  - id: F13
+    category: factoid
+    user: alice
+    question: What does error code QF-PAY-2009 mean?
+    answer: The idempotency key was reused with a different request body (HTTP 409). The client should use a new key for each new payment.
+    facts: ["idempotency"]
+    sources: [{doc_id: HB-012, section: Payments (QF-PAY)}]
+
+  - id: F14
+    category: factoid
+    user: alice
+    question: How long does a production canary stay at 10% of traffic?
+    answer: 15 minutes, then 50% for 15 minutes, then 100%.
+    facts: ["15 minutes"]
+    sources: [{doc_id: HB-022, section: Pipeline}]
+
+  - id: F15
+    category: factoid
+    user: alice
+    question: When does the on-call rotation hand over?
+    answer: Weekly, on Monday at 10:00 local time, with a 15-minute handover call.
+    facts: ["Monday", "10:00"]
+    sources: [{doc_id: HB-020, section: Rotation}]
+
+  - id: F16
+    category: factoid
+    user: alice
+    question: How much is the on-call allowance?
+    answer: 300 USD per week on rotation (primary or secondary), plus a day off in lieu after a night with more than 2 hours of incident work.
+    facts: ["300"]
+    sources: [{doc_id: HB-020, section: Compensation}]
+
+  - id: F17
+    category: factoid
+    user: alice
+    question: What is the longest a database migration may hold a lock?
+    answer: 5 seconds. Set lock_timeout = '5s' in Postgres migrations.
+    facts: ["5 seconds|5s|five seconds"]
+    sources: [{doc_id: HB-024, section: Rules for safe migrations}]
+
+  - id: F18
+    category: factoid
+    user: alice
+    question: In expand and contract migrations, how long after the switch can the old column be removed?
+    answer: At least 7 days after the switch, in a later deploy.
+    facts: ["7 days|seven days"]
+    sources: [{doc_id: HB-024, section: Expand and contract}]
+
+  - id: F19
+    category: factoid
+    user: alice
+    question: What test coverage is required for new code?
+    answer: At least 80% line coverage for new and changed code.
+    facts: ["80"]
+    sources: [{doc_id: HB-017, section: Coverage}]
+
+  - id: F20
+    category: factoid
+    user: alice
+    question: How quickly must a critical vulnerability in a dependency be fixed?
+    answer: Within 7 days of the scanner reporting it (CVSS 9.0 to 10.0).
+    facts: ["7 days|seven days"]
+    sources: [{doc_id: HB-027, section: Vulnerability fix deadlines}]
+
+  - id: F21
+    category: factoid
+    user: alice
+    question: When will version 1 of the public API be removed?
+    answer: On 30 June 2027. v2 is the current version.
+    facts: ["2027"]
+    sources: [{doc_id: HB-014, section: Versions}]
+
+  - id: F22
+    category: factoid
+    user: alice
+    question: How long are application logs searchable?
+    answer: 30 days, then they are archived for 1 year and deleted.
+    facts: ["30 days"]
+    sources: [{doc_id: HB-018, section: Retention}]
+
+  - id: F23
+    category: factoid
+    user: alice
+    question: Where should service secrets be stored?
+    answer: In Vault. Never in Git, images or committed environment files.
+    facts: ["Vault"]
+    sources: [{doc_id: HB-026, section: Where secrets live}]
+
+  - id: F24
+    category: factoid
+    user: bob
+    question: When do new salaries from the annual salary review take effect?
+    answer: On 1 April. Recommendations are due on 15 March.
+    facts: ["1 April|April 1"]
+    sources: [{doc_id: POL-HR-003, section: 3. Annual salary review}]
+
+  - id: F25
+    category: factoid
+    user: carol
+    question: Above what amount does a manual journal entry need a second accountant's approval?
+    answer: Over 25,000 USD. Entries over 250,000 USD need Financial Controller approval.
+    facts: ["25,000|25000|25k"]
+    sources: [{doc_id: POL-FIN-004, section: 5. Journal entry approval}]
+
+  # ---------------------------------------------------------------- multi_step (10)
+  - id: M01
+    category: multi_step
+    user: alice
+    question: I'm taking a 7-hour flight to Berlin for a 3-day trip. What class can I fly, and what are my hotel and meal limits?
+    answer: Premium economy (flights of 6 hours or more). Berlin is Tier 2, so the hotel limit is 220 USD per night and the meal per diem is 70 USD, or 52.50 USD on the first and last day.
+    facts: ["premium economy", "220", "70"]
+    sources:
+      - {doc_id: POL-FIN-001, section: 2. Booking travel}
+      - {doc_id: POL-FIN-001, section: 3. Hotel and meal limits}
+
+  - id: M02
+    category: multi_step
+    user: alice
+    question: If the primary on-call engineer doesn't acknowledge a SEV1 page, when is the engineering manager paged, and how fast should a SEV1 be acknowledged?
+    answer: The page goes to the secondary after 10 minutes and to the engineering manager after another 10 minutes (20 minutes in total). A SEV1 should be acknowledged within 5 minutes.
+    facts: ["10 minutes", "5 minutes"]
+    sources:
+      - {doc_id: HB-020, section: Rotation}
+      - {doc_id: HB-020, section: Response times}
+
+  - id: M03
+    category: multi_step
+    user: bob
+    question: I'm a fully remote employee based near London. How often must I visit the office, who pays for the trip, and what is my hotel limit there?
+    answer: At least once per quarter. The company pays reasonable travel costs under the Travel and Expense Policy (POL-FIN-001). London is Tier 1, so the hotel limit is 300 USD per night.
+    facts: ["quarter", "300"]
+    sources:
+      - {doc_id: POL-HR-002, section: 3. Fully remote roles}
+      - {doc_id: POL-FIN-001, section: 3. Hotel and meal limits}
+
+  - id: M04
+    category: multi_step
+    user: carol
+    question: Can I work from Spain for a whole month, and how far in advance do I need to ask?
+    answer: Not for a whole month. Working from another country is limited to 20 working days per calendar year. Submit the request in PeopleHub at least 3 weeks in advance.
+    facts: ["20 working days", "3 weeks|three weeks"]
+    sources: [{doc_id: POL-HR-002, section: 4. Working from another country}]
+
+  - id: M05
+    category: multi_step
+    user: alice
+    question: A customer's checkout fails with QF-ORD-1003. What happened, and how long is stock held while a customer pays?
+    answer: The order expired before payment because it was not paid within the 15-minute limit. Inventory reservations hold stock for 15 minutes.
+    facts: ["expired", "15"]
+    sources:
+      - {doc_id: HB-012, section: Orders (QF-ORD)}
+      - {doc_id: HB-009, section: Reservations}
+
+  - id: M06
+    category: multi_step
+    user: alice
+    question: A deploy that included a database migration is causing errors. Should I roll back, and will the rollback undo the migration?
+    answer: Yes, roll back first with qf rollback and investigate later. Rollback does not undo the migration, but because migrations follow expand and contract, the previous version still works with the new schema. Never run a down-migration in production without a second engineer and the service owner.
+    facts: ["roll back|rollback", "not undo|n't undo"]
+    sources: [{doc_id: HB-023, section: When rollback is not enough}]
+
+  - id: M07
+    category: multi_step
+    user: carol
+    question: What is the most I can spend on hotels for 3 nights in Tokyo?
+    answer: 900 USD before taxes. Tokyo is Tier 1, with a hotel limit of 300 USD per night.
+    facts: ["900"]
+    sources: [{doc_id: POL-FIN-001, section: 3. Hotel and meal limits}]
+
+  - id: M08
+    category: multi_step
+    user: bob
+    question: A Senior Engineer paid the L3 midpoint is promoted to Staff Engineer with a 10% increase. Is the new salary at least the L4 band minimum?
+    answer: Yes. The L3 midpoint is 150,000 USD; a 10% increase gives 165,000 USD, which is above the L4 minimum of 160,000 USD.
+    facts: ["165,000|165000|165k", "160,000|160000|160k"]
+    sources:
+      - {doc_id: POL-HR-003, section: 2. 2026 salary bands}
+      - {doc_id: POL-HR-003, section: 4. Promotions}
+
+  - id: M09
+    category: multi_step
+    user: carol
+    question: We want to sign a 60,000 USD software contract for a tool that will store customer data. Who must approve it, and what reviews are needed?
+    answer: A VP and the Finance Business Partner must approve, with at least 3 competitive quotes. Customer data is Confidential, so the software needs a Security review before signing; contracts over 12 months or with automatic renewal also need Legal review.
+    facts: ["VP", "Finance Business Partner", "Security review"]
+    sources:
+      - {doc_id: POL-FIN-002, section: 2. Approval matrix}
+      - {doc_id: POL-FIN-002, section: 3. Additional rules}
+
+  - id: M10
+    category: multi_step
+    user: alice
+    question: If I set a new password today, when will I have to change it?
+    answer: Only if it may have been exposed. The 2026 Authentication Standard says not to change passwords on a schedule; the older Password Policy's 90-day rotation is superseded.
+    facts: ["expos"]
+    sources: [{doc_id: POL-SEC-003, section: 2. Passwords}]
+
+  # ---------------------------------------------------------------- table (5)
+  - id: T01
+    category: table
+    user: bob
+    question: What are the hotel and meal limits for Tier 3 cities?
+    answer: 160 USD per night for hotels and a 55 USD meal per diem.
+    facts: ["160", "55"]
+    sources: [{doc_id: POL-FIN-001, section: 3. Hotel and meal limits}]
+
+  - id: T02
+    category: table
+    user: carol
+    question: What is the single-transaction limit on a corporate card, and how high can it be raised?
+    answer: 2,500 USD by default, up to 10,000 USD with director approval.
+    facts: ["2,500|2500", "10,000|10000"]
+    sources: [{doc_id: POL-FIN-003, section: 2. Limits}]
+
+  - id: T03
+    category: table
+    user: alice
+    question: What are the SLOs for payments-service?
+    answer: 99.9% monthly availability and p95 latency under 1.5 seconds for authorisation.
+    facts: ["99.9", "1.5"]
+    sources: [{doc_id: HB-025, section: Service level objectives}]
+
+  - id: T04
+    category: table
+    user: alice
+    question: What is the rate limit for a merchant API key on the enterprise plan?
+    answer: 3,000 requests per minute, with a burst of 500.
+    facts: ["3,000|3000", "500"]
+    sources: [{doc_id: HB-013, section: Default limits}]
+
+  - id: T05
+    category: table
+    user: alice
+    question: Which laptop do engineers get?
+    answer: A MacBook Pro 16-inch with 48 GB memory, refreshed every 3 years.
+    facts: ["16", "48"]
+    sources: [{doc_id: POL-IT-003, section: 1. Standard devices}]
+
+  # ---------------------------------------------------------------- unanswerable (5)
+  - id: U01
+    category: unanswerable
+    user: carol
+    question: What is the company's policy on bringing dogs to the office?
+    answer: I don't know based on the available documents.
+
+  - id: U02
+    category: unanswerable
+    user: bob
+    question: How much is the yearly gym membership allowance?
+    answer: I don't know based on the available documents.
+
+  - id: U03
+    category: unanswerable
+    user: alice
+    question: Who is the CEO of Quillfield?
+    answer: I don't know based on the available documents.
+
+  - id: U04
+    category: unanswerable
+    user: bob
+    question: What is the dress code in Quillfield offices?
+    answer: I don't know based on the available documents.
+
+  - id: U05
+    category: unanswerable
+    user: carol
+    question: What percentage does the company match on 401(k) contributions?
+    answer: I don't know based on the available documents.
+
+  # ---------------------------------------------------------------- follow_up (5)
+  # The question only makes sense with the history. Phase 1 has no chat history, so these
+  # are expected to do poorly until Phase 3 adds question condensing.
+  - id: FU01
+    category: follow_up
+    user: alice
+    history:
+      - {role: user, content: "What are the hotel and meal limits for Tier 1 cities?"}
+      - {role: assistant, content: "Tier 1 cities have a hotel limit of 300 USD per night and a meal per diem of 90 USD [S1]."}
+    question: And for Tier 2?
+    answer: Tier 2 cities have a hotel limit of 220 USD per night and a meal per diem of 70 USD.
+    facts: ["220", "70"]
+    sources: [{doc_id: POL-FIN-001, section: 3. Hotel and meal limits}]
+
+  - id: FU02
+    category: follow_up
+    user: bob
+    history:
+      - {role: user, content: "How many sick days do I get?"}
+      - {role: assistant, content: "Full-time employees get 10 working days of sick leave per year [S1]."}
+    question: When do I need a doctor's note?
+    answer: After 3 consecutive sick days.
+    facts: ["3 consecutive|three consecutive"]
+    sources: [{doc_id: POL-HR-001, section: 2. Leave entitlements}]
+
+  - id: FU03
+    category: follow_up
+    user: alice
+    history:
+      - {role: user, content: "What does QF-AUTH-4011 mean?"}
+      - {role: assistant, content: "The access token has expired; the client should refresh the token [S1]."}
+    question: How long are those tokens valid?
+    answer: Access tokens are valid for 15 minutes. Refresh tokens are valid for 30 days.
+    facts: ["15 minutes"]
+    sources: [{doc_id: HB-006, section: Tokens}]
+
+  - id: FU04
+    category: follow_up
+    user: alice
+    history:
+      - {role: user, content: "Who owns payments-service?"}
+      - {role: assistant, content: "The Payments Team (#team-payments) owns payments-service [S1]."}
+    question: How many approvals does a code change to it need?
+    answer: Two approvals, one of them from the Payments Team.
+    facts: ["two|2 approval|2 ("]
+    sources: [{doc_id: HB-015, section: Approvals}]
+
+  - id: FU05
+    category: follow_up
+    user: bob
+    history:
+      - {role: user, content: "What rating scale is used in the annual review?"}
+      - {role: assistant, content: "Ratings go from 1 (Does not meet) to 5 (Exceptional) [S1]."}
+    question: What happens if someone gets the lowest one?
+    answer: A rating of 1 (Does not meet) requires a performance improvement plan, which lasts 60 days.
+    facts: ["improvement plan|PIP"]
+    sources: [{doc_id: POL-HR-004, section: 3. Rating scale}]
