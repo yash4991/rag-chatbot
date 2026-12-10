@@ -13,13 +13,13 @@ import time
 import psycopg
 
 from api.config import get_settings
-from api.rag import store
+from api.rag import sparse, store
 from api.rag.chunking import chunk_markdown
 from api.rag.documents import content_hash, load_manifest, load_text
 from api.rag.embeddings import embed_documents
 
 # Bump when parsing/chunking/embedding changes, so every document is re-processed.
-PIPELINE_VERSION = "p1-dense-v3"
+PIPELINE_VERSION = "p3-hybrid-v1"
 
 REGISTRY_DDL = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -38,6 +38,9 @@ def run(recreate: bool = False) -> None:
     settings = get_settings()
     corpus = settings.corpus_dir
     docs = load_manifest(corpus)
+    if not recreate and not store.has_current_schema():
+        print("Index is missing or has no BM25 vectors (built before Phase 3): rebuilding it.")
+        recreate = True
     store.ensure_collection(recreate=recreate)
 
     with psycopg.connect(settings.database_url, autocommit=True) as db:
@@ -58,9 +61,10 @@ def run(recreate: bool = False) -> None:
 
             start = time.perf_counter()
             chunks = chunk_markdown(doc.doc_id, doc.title, load_text(doc, corpus))
-            vectors = embed_documents([c.embedding_text for c in chunks])
+            texts = [c.embedding_text for c in chunks]
+            dense, bm25 = embed_documents(texts), sparse.embed_documents(texts)
             store.delete_document(doc.doc_id)
-            store.upsert_chunks(doc, chunks, vectors)
+            store.upsert_chunks(doc, chunks, dense, bm25)
             db.execute(
                 """
                 INSERT INTO documents

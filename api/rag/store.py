@@ -1,7 +1,8 @@
-"""Qdrant vector store: one point per chunk, with metadata in the payload."""
+"""Qdrant vector store: one point per chunk, a dense and a sparse (BM25) vector, metadata in the payload."""
 
 import uuid
 from functools import lru_cache
+from typing import Literal
 
 from qdrant_client import QdrantClient, models
 
@@ -10,7 +11,9 @@ from api.rag.chunking import Chunk
 from api.rag.documents import SourceDocument
 from api.rag.embeddings import EMBEDDING_DIM
 
-DENSE = "dense"  # named vector; Phase 3 adds a "sparse" one next to it
+DENSE = "dense"
+SPARSE = "bm25"
+SearchMode = Literal["dense", "sparse", "hybrid"]
 
 
 @lru_cache
@@ -20,6 +23,15 @@ def client() -> QdrantClient:
 
 def collection() -> str:
     return get_settings().qdrant_collection
+
+
+def has_current_schema() -> bool:
+    """False if the collection is missing or predates the sparse vector (Phase 1 index)."""
+    c, name = client(), collection()
+    if not c.collection_exists(name):
+        return False
+    sparse = c.get_collection(name).config.params.sparse_vectors or {}
+    return SPARSE in sparse
 
 
 def ensure_collection(recreate: bool = False) -> None:
@@ -33,6 +45,7 @@ def ensure_collection(recreate: bool = False) -> None:
         vectors_config={
             DENSE: models.VectorParams(size=EMBEDDING_DIM, distance=models.Distance.COSINE)
         },
+        sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
     )
     # Indexes make filtering by these fields fast (doc_id for re-ingestion, acl_groups for access).
     for field in ("doc_id", "acl_groups", "source_type"):
@@ -51,11 +64,16 @@ def delete_document(doc_id: str) -> None:
     )
 
 
-def upsert_chunks(doc: SourceDocument, chunks: list[Chunk], vectors: list[list[float]]) -> None:
+def upsert_chunks(
+    doc: SourceDocument,
+    chunks: list[Chunk],
+    dense: list[list[float]],
+    sparse: list[models.SparseVector],
+) -> None:
     points = [
         models.PointStruct(
             id=point_id(chunk.chunk_id),
-            vector={DENSE: vector},
+            vector={DENSE: d, SPARSE: s},
             payload={
                 "chunk_id": chunk.chunk_id,
                 "doc_id": doc.doc_id,
@@ -70,32 +88,60 @@ def upsert_chunks(doc: SourceDocument, chunks: list[Chunk], vectors: list[list[f
                 "updated_at": doc.updated_at,
             },
         )
-        for chunk, vector in zip(chunks, vectors, strict=True)
+        for chunk, d, s in zip(chunks, dense, sparse, strict=True)
     ]
     client().upsert(collection(), points=points, wait=True)
 
 
 def search(
-    vector: list[float], limit: int, groups: list[str] | None = None
+    dense: list[float] | None,
+    sparse: models.SparseVector | None,
+    limit: int,
+    mode: SearchMode = "hybrid",
+    groups: list[str] | None = None,
 ) -> list[models.ScoredPoint]:
+    """Dense, sparse, or both fused with Reciprocal Rank Fusion (RRF) inside Qdrant.
+
+    RRF combines rankings, not raw scores: a chunk ranked high by either method rises.
+    Cosine and BM25 scores have different scales, so adding them directly would not work.
+    """
     query_filter = None
     if groups is not None:
         # Only chunks whose acl_groups overlap the user's groups (used from Phase 4).
         query_filter = models.Filter(
             must=[models.FieldCondition(key="acl_groups", match=models.MatchAny(any=groups))]
         )
-    return (
-        client()
-        .query_points(
-            collection(),
-            query=vector,
+    c, name = client(), collection()
+    if mode == "dense":
+        result = c.query_points(
+            name,
+            query=dense,
             using=DENSE,
             limit=limit,
             query_filter=query_filter,
             with_payload=True,
         )
-        .points
-    )
+    elif mode == "sparse":
+        result = c.query_points(
+            name,
+            query=sparse,
+            using=SPARSE,
+            limit=limit,
+            query_filter=query_filter,
+            with_payload=True,
+        )
+    else:
+        result = c.query_points(
+            name,
+            prefetch=[
+                models.Prefetch(query=dense, using=DENSE, limit=limit, filter=query_filter),
+                models.Prefetch(query=sparse, using=SPARSE, limit=limit, filter=query_filter),
+            ],
+            query=models.FusionQuery(fusion=models.Fusion.RRF),
+            limit=limit,
+            with_payload=True,
+        )
+    return result.points
 
 
 def count() -> int:

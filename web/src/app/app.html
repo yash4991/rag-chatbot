@@ -8,6 +8,10 @@
       </div>
     </div>
 
+    <div class="spacer"></div>
+    @if (messages().length) {
+      <button type="button" class="secondary small" (click)="newChat()">New chat</button>
+    }
     @if (config(); as cfg) {
       <label class="model-picker">
         <span>Model</span>
@@ -43,8 +47,8 @@
       } @else {
         <div class="msg assistant">
           <div class="bubble">
-            @if (m.status === 'retrieving') {
-              <p class="muted pulse">Searching documents…</p>
+            @if (m.status === 'working') {
+              <p class="muted pulse">{{ m.activity }}</p>
             }
 
             @if (m.text) {
@@ -53,8 +57,9 @@
                 [innerHTML]="md.render(m.text, sourceIds(m))"
                 (click)="onAnswerClick($event, m)"
               ></div>
-            } @else if (m.status === 'streaming') {
-              <p class="muted pulse">Writing answer…</p>
+            }
+            @if (m.rejected) {
+              <p class="muted note">The draft answer was withdrawn: {{ m.rejected }}.</p>
             }
 
             @if (m.error) {
@@ -91,6 +96,77 @@
                   <a [href]="m.traceUrl" target="_blank" rel="noopener">View trace ↗</a>
                 }
               </div>
+            }
+
+            @if (m.steps?.length && m.status !== 'working') {
+              <details class="debug">
+                <summary>How Atlas answered</summary>
+                <ol class="steps">
+                  @for (s of m.steps; track $index) {
+                    <li>
+                      <div class="step-head">
+                        <b>{{ s.step }}</b>
+                        <span class="ms">{{ s.ms }} ms</span>
+                      </div>
+                      @switch (s.step) {
+                        @case ('condense') {
+                          <p>Standalone question: <q>{{ s.standalone }}</q></p>
+                        }
+                        @case ('retrieve') {
+                          <p>
+                            Searched for <q>{{ s.query }}</q>: hybrid search (dense + BM25, fused
+                            with RRF).
+                            @if (s.reranked) {
+                              Reranked; chunks scoring below {{ s.threshold }} are dropped.
+                            }
+                          </p>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>{{ s.reranked ? 'Rerank' : 'RRF score' }}</th>
+                                <th>Search rank</th>
+                                <th>Document</th>
+                                <th>Section</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (c of s.chunks; track $index) {
+                                <tr [class.dropped]="!c.kept">
+                                  <td>{{ c.score.toFixed(s.reranked ? 2 : 3) }}</td>
+                                  <td>#{{ c.search_rank }}</td>
+                                  <td>{{ c.doc_id }}</td>
+                                  <td>{{ c.section || '–' }}</td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        }
+                        @case ('grade') {
+                          <p>
+                            Sources relevant: <b>{{ s.relevant ? 'yes' : 'no' }}</b>
+                            @if (s.reason) { ({{ s.reason }}) }
+                          </p>
+                        }
+                        @case ('rewrite') {
+                          <p>New search query: <q>{{ s.query }}</q></p>
+                        }
+                        @case ('generate') {
+                          <p>Answered by {{ s.model }}</p>
+                        }
+                        @case ('verify') {
+                          <p>
+                            Citation check: <b>{{ s.passed ? 'passed' : 'failed' }}</b>
+                            @if (s.reason) { ({{ s.reason }}) }
+                          </p>
+                        }
+                        @case ('abstain') {
+                          <p>{{ s.reason }}</p>
+                        }
+                      }
+                    </li>
+                  }
+                </ol>
+              </details>
             }
           </div>
         </div>
@@ -130,8 +206,8 @@
         <dd>{{ s.doc_id }} · {{ s.source_type === 'policy_pdf' ? 'PDF policy' : 'Handbook page' }}</dd>
         <dt>Updated</dt>
         <dd>{{ s.updated_at }}</dd>
-        <dt>Similarity</dt>
-        <dd>{{ s.score.toFixed(3) }}</dd>
+        <dt>Score</dt>
+        <dd>{{ s.score.toFixed(3) }} (search rank #{{ s.search_rank }})</dd>
         <dt>Access</dt>
         <dd>{{ s.acl_groups.join(', ') }}</dd>
       </dl>

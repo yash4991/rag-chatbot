@@ -41,3 +41,76 @@ _CITATION = re.compile(r"\[(S\d+)\]")
 def extract_citations(answer: str) -> list[str]:
     """Source IDs cited in an answer, in first-seen order: '[S2] and [S1][S2]' -> ['S2', 'S1']."""
     return list(dict.fromkeys(_CITATION.findall(answer)))
+
+
+def is_no_answer(answer: str) -> bool:
+    return answer.strip().replace("’", "'").lower().startswith("i don't know")
+
+
+def verify_citations(answer: str, source_ids: list[str]) -> str | None:
+    """Why the answer must be rejected, or None if it passes.
+
+    An answer must cite at least one source, and only sources that were shown to the model.
+    "I don't know" needs no citation.
+    """
+    if is_no_answer(answer):
+        return None
+    cited = extract_citations(answer)
+    if not cited:
+        return "the answer cites no sources"
+    unknown = [c for c in cited if c not in source_ids]
+    if unknown:
+        return f"the answer cites sources that were not retrieved: {', '.join(unknown)}"
+    return None
+
+
+# ----------------------------------------------------------------------------- agent steps
+# These run on the local model, so they are short and ask for one thing each.
+
+
+def format_history(history: list[dict], max_turns: int = 6) -> str:
+    lines = [f"{m['role'].capitalize()}: {m['content']}" for m in history[-max_turns:]]
+    return "\n".join(lines)
+
+
+CONDENSE_PROMPT = """Rewrite the user's last message as a standalone question that can be understood \
+without the conversation. Replace words that point back to the conversation ("it", "that", \
+"they", "there", "the same") with what they refer to, and complete short follow-ups \
+("And for X?") into a full question. Keep names, numbers and terms exactly. Only if nothing \
+refers back, return it unchanged. Reply with the question only.
+
+Examples:
+- after "Who owns billing-api?", "How do I deploy it?" becomes "How do I deploy billing-api?"
+- after "How many vacation days do interns get?", "And contractors?" becomes \
+"How many vacation days do contractors get?"
+
+Conversation:
+{history}
+
+Last message: {question}
+
+Standalone question:"""
+
+GRADE_PROMPT = """You check whether search results can answer a question.
+
+Question: {question}
+
+Search results:
+{sources}
+
+Do the search results contain the information needed to answer the question, fully or in \
+part? Answer "yes" or "no"."""
+
+REWRITE_PROMPT = """A search of company policies and the engineering handbook did not find a \
+good answer to this question:
+
+{question}
+
+The search used this query: {query}
+
+Write one better search query: use the words a policy document or handbook page would use, \
+and add likely synonyms. Reply with the query only."""
+
+
+def format_sources_for_grading(sources: list[Source], max_chars: int = 700) -> str:
+    return "\n\n".join(f"[{s.id}] {s.title} > {s.section}\n{s.text[:max_chars]}" for s in sources)

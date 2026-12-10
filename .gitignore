@@ -22,6 +22,7 @@ data/corpus/
 eval/reports/*
 !eval/reports/.gitkeep
 !eval/reports/baseline.*
+!eval/reports/phase3.*
 
 # OS / editors
 .DS_Store

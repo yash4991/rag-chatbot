@@ -60,6 +60,8 @@ npm --prefix web install; npm --prefix web start
 
 Without a Gemini key, Atlas answers with local `qwen3:8b`. The first answer after starting is slow (~20 s) while the model loads into GPU memory.
 
+Follow-up questions ("And for Tier 2 cities?") use the conversation so far; **New chat** starts over. Under each answer, **How Atlas answered** shows each agent step: the standalone question, the search results with scores, the relevance grade, any retry, and the citation check, each with its latency.
+
 ## Run the evals
 
 Three datasets in `eval/datasets/`: a golden set (50 questions with expected answers and sources), an access set (10 questions a user must not get answered) and an injection set (5 attacks). Answers are scored with Recall@5, MRR, key facts and RAGAS (faithfulness, answer relevancy), judged by local `qwen3:8b`. Each run is also saved in Langfuse as a dataset run, with scores on every trace.
@@ -83,6 +85,12 @@ uv run pytest eval/ -v
 ```
 
 `eval/reports/baseline.md` is the Phase 1 baseline that later phases are compared with.
+
+Compare retrieval setups (dense, BM25, hybrid, rerankers) without any LLM calls, in about 2 minutes:
+
+```powershell
+uv run python -m eval.retrieval_only
+```
 
 ## Local URLs
 

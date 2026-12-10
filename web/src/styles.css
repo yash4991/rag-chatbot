@@ -287,6 +287,87 @@ select:disabled {
   color: var(--danger);
 }
 
+.topbar .spacer {
+  flex: 1;
+}
+
+.topbar button.small {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.topbar button.small:hover {
+  background: var(--accent-soft);
+}
+
+.note {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+/* Debug panel: how the agent answered */
+.debug {
+  margin-top: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.debug summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.debug summary:hover {
+  color: var(--text);
+}
+
+.debug .steps {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.debug .steps li {
+  margin-bottom: 8px;
+}
+
+.debug .step-head {
+  display: flex;
+  gap: 10px;
+  color: var(--text);
+}
+
+.debug .ms {
+  font-variant-numeric: tabular-nums;
+}
+
+.debug p {
+  margin: 2px 0;
+}
+
+.debug table {
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug th,
+.debug td {
+  padding: 2px 10px 2px 0;
+  text-align: left;
+  font-weight: normal;
+}
+
+.debug th {
+  border-bottom: 1px solid var(--border);
+}
+
+.debug tr.dropped {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
 .banner.error {
   margin-bottom: 16px;
   padding: 10px 14px;

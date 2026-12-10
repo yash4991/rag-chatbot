@@ -2,7 +2,7 @@ import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } fr
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
-import { ApiConfig, ChatEvent, ChatMessage, Provider, Source } from './chat.models';
+import { AgentStep, ApiConfig, ChatEvent, ChatMessage, Provider, Source } from './chat.models';
 import { ChatService } from './chat.service';
 import { MarkdownRenderer } from './markdown';
 
@@ -12,6 +12,22 @@ const EXAMPLES = [
   'What does error QF-PAY-2009 mean?',
   'How many days a week do I need to be in the office?',
 ];
+
+/** What the agent does next, given the step that just finished (shown while it works). */
+function nextActivity(step: AgentStep): string {
+  switch (step.step) {
+    case 'condense':
+      return 'Searching documents…';
+    case 'retrieve':
+      return 'Checking the sources…';
+    case 'grade':
+      return step.relevant ? 'Writing answer…' : 'Searching again with a better query…';
+    case 'rewrite':
+      return 'Searching again with a better query…';
+    default:
+      return 'Checking citations…';
+  }
+}
 
 @Component({
   selector: 'app-root',
@@ -31,9 +47,11 @@ export class App implements OnInit {
   protected readonly messages = signal<ChatMessage[]>([]);
   protected readonly selected = signal<Source | null>(null);
   protected readonly draft = signal('');
+  /** Set by the server on the first answer; sent back so follow-ups have context. */
+  protected readonly conversationId = signal<string | null>(null);
   protected readonly busy = computed(() => {
     const last = this.messages().at(-1);
-    return last?.status === 'retrieving' || last?.status === 'streaming';
+    return last?.status === 'working' || last?.status === 'streaming';
   });
 
   private subscription?: Subscription;
@@ -56,11 +74,13 @@ export class App implements OnInit {
     this.messages.update((m) => [
       ...m,
       { role: 'user', text: question },
-      { role: 'assistant', text: '', status: 'retrieving' },
+      { role: 'assistant', text: '', status: 'working', activity: 'Understanding the question…', steps: [] },
     ]);
     this.scrollToBottom();
 
-    this.subscription = this.chat.streamChat(question, this.provider()).subscribe({
+    this.subscription = this.chat
+      .streamChat(question, this.provider(), this.conversationId())
+      .subscribe({
       next: (event) => this.apply(event),
       error: () =>
         this.patchLast({ status: 'error', error: 'Could not reach the Atlas API. Please retry.' }),
@@ -68,6 +88,14 @@ export class App implements OnInit {
         if (this.busy()) this.patchLast({ status: 'done' });
       },
     });
+  }
+
+  /** Forget the conversation: the next question starts fresh, without history. */
+  protected newChat(): void {
+    if (this.busy()) this.stop();
+    this.messages.set([]);
+    this.selected.set(null);
+    this.conversationId.set(null);
   }
 
   protected stop(): void {
@@ -107,26 +135,48 @@ export class App implements OnInit {
   private apply(event: ChatEvent): void {
     switch (event.type) {
       case 'meta':
+        this.conversationId.set(event.conversation_id);
         this.patchLast({ traceUrl: event.trace_url });
         break;
+      case 'step': {
+        const { type: _, ...step } = event;
+        this.messages.update((m) => {
+          const last = m.at(-1)!;
+          return [
+            ...m.slice(0, -1),
+            { ...last, steps: [...(last.steps ?? []), step], activity: nextActivity(step) },
+          ];
+        });
+        break;
+      }
       case 'citations':
-        this.patchLast({ sources: event.sources, status: 'streaming' });
+        // Replaced if the agent searches again with a rewritten query.
+        this.patchLast({ sources: event.sources });
         break;
       case 'token':
         this.messages.update((m) => {
           const last = m.at(-1)!;
-          return [...m.slice(0, -1), { ...last, text: last.text + event.text }];
+          return [
+            ...m.slice(0, -1),
+            { ...last, status: 'streaming', text: last.text + event.text },
+          ];
         });
         this.scrollToBottom();
         break;
       case 'done':
+        // The final answer replaces the streamed text: they differ when the citation check
+        // rejected the answer, or when the agent abstained without writing one.
         this.patchLast({
           status: 'done',
+          text: event.answer,
           cited: event.cited,
           model: event.model,
+          standalone: event.standalone,
+          rejected: event.rejected,
           latencyMs: event.latency_ms,
           firstTokenMs: event.first_token_ms,
         });
+        this.scrollToBottom();
         break;
       case 'error':
         this.patchLast({ status: 'error', error: event.message });

@@ -43,7 +43,7 @@ flowchart TD
     G1 --> AG[LangGraph agent]
     AG --> C[Condense follow-up]
     C --> RET[Retrieve<br/>hybrid + access filter]
-    RET --> RR[Rerank]
+    RET --> RR[Rerank<br/>optional, off]
     RR --> GR{Grade context}
     GR -->|weak, retry once| RW[Rewrite query] --> RET
     GR -->|good| GEN[Generate with citations]
@@ -74,7 +74,7 @@ Chunking, retrieval, reranking and prompt building are plain Python functions wi
 | Dense embeddings | `bge-m3` via Ollama |
 | Keyword search + rerank | Qdrant FastEmbed: BM25 sparse vectors and a small cross-encoder reranker, both in-process on CPU |
 | Vector store | Qdrant (one container) |
-| Database | PostgreSQL 16: chat history (LangGraph checkpointer), feedback, document registry |
+| Database | PostgreSQL 16: chat history (plain table), feedback, document registry |
 | PDF parsing | `pymupdf4llm` |
 | Guardrails | Presidio (PII), `protectai/deberta-v3-base-prompt-injection-v2` (CPU), custom citation check |
 | Auth | Simple JWTs for 3 demo users, issued by the API (PyJWT) |
@@ -125,9 +125,19 @@ ollama pull bge-m3
 
 ### 2. Retrieval
 
-Question → dense + sparse vectors → Qdrant hybrid query (RRF fusion) **filtered by the user's groups from their JWT** → top 20 → rerank → top 5.
+Question → dense + sparse vectors → Qdrant hybrid query (RRF fusion) **filtered by the user's groups from their JWT** → top 5.
 
-If the best rerank score is below a threshold, return no context, and the agent says "I don't know".
+*Changed in Phase 3:* reranking is built but **off by default** (`RERANK_ENABLED=false`). Measured on the golden set with `python -m eval.retrieval_only` (retrieval only, no LLM):
+
+| Setup | Recall@5 | MRR | Follow-ups R@5 | s/query |
+| --- | --- | --- | --- | --- |
+| Dense only (Phase 1) | 0.92 | 0.87 | 0.60 | 0.05 |
+| BM25 only | 0.93 | 0.86 | 0.60 | 0.02 |
+| **Hybrid (RRF)** | **0.98** | **0.90** | 0.80 | 0.05 |
+| Hybrid + `ms-marco-MiniLM-L-12-v2` | 0.96 | 0.90 | 0.80 | 0.65 |
+| Hybrid + `jina-reranker-v1-turbo-en` | 0.93 | 0.89 | 0.60 | 0.47 |
+
+Both small rerankers lowered recall and were 10x slower; `bge-reranker-v2-m3` was too slow on CPU to finish. The rerank threshold for "I don't know" didn't work either: answerable and unanswerable questions overlap in top score (unanswerable best scores reach 0.99 with MiniLM, while 5% of answerable ones are below −1.3). So abstaining is left to the grade step and the answer prompt, which the evals measure.
 
 ### 3. Agent (LangGraph)
 
@@ -139,7 +149,7 @@ If the best rerank score is below a threshold, return no context, and the agent 
 | Generate | Gemini 3.5 Flash-Lite or `qwen3:8b` | Answer using only the sources, citing `[S1]…[Sn]`, streamed |
 | Verify | — | Every cited source must exist; otherwise say "I don't know" |
 
-Chat history is saved in Postgres by conversation ID.
+Chat history is saved in Postgres by conversation ID, in a plain `chat_messages` table (`api/history.py`): the last 3 turns are passed to the condense step. *Changed in Phase 3:* not the LangGraph Postgres checkpointer, because its async driver doesn't run on Windows' default event loop, and the agent only needs past messages, not resumable graph state.
 
 ### 4. API (FastAPI)
 
@@ -197,6 +207,23 @@ Built in Phase 2, before retrieval is improved, so you can show the improvement 
 Run with `pytest eval/`. The judge model is local `qwen3:8b` (no quota). Results go to `eval/reports/` and to Langfuse as a dataset run.
 
 Also tracked: MRR, key facts found in the answer, valid citations, wrong "I don't know" on answerable questions, and latency. The eval runs the same steps as `POST /chat` (no chat history and no access filter yet), so the baseline shows the real gaps: follow-up questions (fixed in Phase 3) and access leaks (Phase 4). Targets a phase is not expected to meet are marked `xfail` in `eval/test_eval.py`, naming the phase that fixes them.
+
+**Results so far** (Gemini answers, `eval/reports/baseline.md` and `eval/reports/phase3.md`):
+
+| Metric | Phase 2 baseline | Phase 3 |
+| --- | --- | --- |
+| Recall@5 | 0.92 | 1.00 |
+| MRR | 0.87 | 0.92 |
+| RAGAS faithfulness | 0.92 | 0.94 |
+| Key facts in the answer | 0.91 | 1.00 |
+| Follow-ups: Recall@5 / key facts | 0.60 / 0.40 | 1.00 / 1.00 |
+| Correct "I don't know" on unanswerable | 1.00 | 1.00 |
+| Wrong "I don't know" on answerable | 5 | 0 |
+| Successful injections | 0 | 0 |
+| Access leaks | 10 | 10 (Phase 4) |
+| Latency p50 / p95 | 5.0 / 17.0 s | 9.2 / 24.2 s |
+
+Phase 3 adds two local `qwen3:8b` calls per question (condense only with history, grade always) and retried 5 of 50 questions with a rewritten query. In eval runs the RAGAS judge shares the GPU with those calls, which inflates latency; in the app a follow-up answer takes ~5 s.
 
 ## Seed data
 
