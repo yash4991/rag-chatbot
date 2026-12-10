@@ -13,13 +13,14 @@ import time
 import psycopg
 
 from api.config import get_settings
+from api.guardrails import pii
 from api.rag import sparse, store
 from api.rag.chunking import chunk_markdown
 from api.rag.documents import content_hash, load_manifest, load_text
 from api.rag.embeddings import embed_documents
 
 # Bump when parsing/chunking/embedding changes, so every document is re-processed.
-PIPELINE_VERSION = "p3-hybrid-v1"
+PIPELINE_VERSION = "p4-guardrails-v1"
 
 REGISTRY_DDL = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -60,7 +61,9 @@ def run(recreate: bool = False) -> None:
                 continue
 
             start = time.perf_counter()
-            chunks = chunk_markdown(doc.doc_id, doc.title, load_text(doc, corpus))
+            # Personal emails and phone numbers are masked before anything is indexed.
+            text = pii.mask(load_text(doc, corpus))
+            chunks = chunk_markdown(doc.doc_id, doc.title, text)
             texts = [c.embedding_text for c in chunks]
             dense, bm25 = embed_documents(texts), sparse.embed_documents(texts)
             store.delete_document(doc.doc_id)

@@ -39,6 +39,16 @@ class Settings(BaseSettings):
     # and unanswerable questions overlap in score, so this only removes clear junk.
     min_rerank_score: float = -10.0
 
+    # Auth: demo users from data/seed/users.yaml sign in by name (no passwords: a demo of
+    # access control, not of authentication). The JWT names the user.
+    jwt_secret: str = "change-me"
+    jwt_ttl_minutes: int = 8 * 60
+    users_file: Path = ROOT / "data" / "seed" / "users.yaml"
+
+    # Guardrails
+    injection_model: str = "protectai/deberta-v3-base-prompt-injection-v2"
+    injection_threshold: float = 0.9  # block questions the classifier scores above this
+
     # Tracing
     langfuse_host: str = "http://localhost:3000"
     langfuse_public_key: str = ""

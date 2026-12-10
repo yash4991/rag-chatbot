@@ -12,6 +12,13 @@
     @if (messages().length) {
       <button type="button" class="secondary small" (click)="newChat()">New chat</button>
     }
+    @if (session(); as s) {
+      <div class="who" [title]="'Can read: ' + s.user.groups.join(', ')">
+        <span>{{ s.user.name }}</span>
+        <small>{{ s.user.department }}</small>
+      </div>
+      <button type="button" class="secondary small" (click)="signOut()">Sign out</button>
+    }
     @if (config(); as cfg) {
       <label class="model-picker">
         <span>Model</span>
@@ -30,7 +37,24 @@
       <div class="banner error">{{ err }}</div>
     }
 
-    @if (messages().length === 0) {
+    @if (!session()) {
+      <section class="empty sign-in">
+        <h2>Sign in as a demo user</h2>
+        <p class="muted">
+          Each user belongs to different groups, so each can read different documents. Ask the
+          same question as two users to see access control at work.
+        </p>
+        <div class="users">
+          @for (u of users(); track u.username) {
+            <button type="button" (click)="signIn(u.username)">
+              <b>{{ u.name }}</b>
+              <span>{{ u.department }}</span>
+              <small>Can read: {{ u.groups.join(', ') }}</small>
+            </button>
+          }
+        </div>
+      </section>
+    } @else if (messages().length === 0) {
       <section class="empty">
         <h2>Ask about Quillfield policies and the engineering handbook</h2>
         <div class="examples">
@@ -89,11 +113,37 @@
 
             @if (m.status === 'done') {
               <div class="meta">
-                <span>{{ m.model }}</span>
-                <span>first token {{ seconds(m.firstTokenMs) }}</span>
+                @if (m.blocked) {
+                  <span>refused by the input check</span>
+                } @else if (m.model) {
+                  <span>{{ m.model }}</span>
+                  <span>first token {{ seconds(m.firstTokenMs) }}</span>
+                }
                 <span>total {{ seconds(m.latencyMs) }}</span>
                 @if (m.traceUrl) {
                   <a [href]="m.traceUrl" target="_blank" rel="noopener">View trace ↗</a>
+                }
+                @if (m.traceId) {
+                  <span class="rate" role="group" aria-label="Rate this answer">
+                    <button
+                      type="button"
+                      [class.chosen]="m.feedback === 'up'"
+                      [attr.aria-pressed]="m.feedback === 'up'"
+                      (click)="rate(m, true)"
+                      title="Good answer"
+                    >
+                      👍
+                    </button>
+                    <button
+                      type="button"
+                      [class.chosen]="m.feedback === 'down'"
+                      [attr.aria-pressed]="m.feedback === 'down'"
+                      (click)="rate(m, false)"
+                      title="Bad answer"
+                    >
+                      👎
+                    </button>
+                  </span>
                 }
               </div>
             }
@@ -109,13 +159,20 @@
                         <span class="ms">{{ s.ms }} ms</span>
                       </div>
                       @switch (s.step) {
+                        @case ('check_input') {
+                          <p>
+                            Prompt-injection check:
+                            <b>{{ s.blocked ? 'refused' : 'passed' }}</b>
+                            (score {{ s.injection_score?.toFixed(2) }})
+                          </p>
+                        }
                         @case ('condense') {
                           <p>Standalone question: <q>{{ s.standalone }}</q></p>
                         }
                         @case ('retrieve') {
                           <p>
-                            Searched for <q>{{ s.query }}</q>: hybrid search (dense + BM25, fused
-                            with RRF).
+                            Searched for <q>{{ s.query }}</q> in the documents you can read:
+                            hybrid search (dense + BM25, fused with RRF).
                             @if (s.reranked) {
                               Reranked; chunks scoring below {{ s.threshold }} are dropped.
                             }
@@ -158,6 +215,9 @@
                             Citation check: <b>{{ s.passed ? 'passed' : 'failed' }}</b>
                             @if (s.reason) { ({{ s.reason }}) }
                           </p>
+                          @if (s.pii_masked) {
+                            <p>Personal contact details were masked in the answer.</p>
+                          }
                         }
                         @case ('abstain') {
                           <p>{{ s.reason }}</p>
@@ -174,6 +234,7 @@
     }
   </main>
 
+  @if (session()) {
   <form class="composer" (submit)="$event.preventDefault(); send()">
     <textarea
       rows="1"
@@ -190,6 +251,7 @@
       <button type="submit" [disabled]="!draft().trim()">Send</button>
     }
   </form>
+  }
 
   @if (selected(); as s) {
     <aside class="panel" aria-label="Source details">

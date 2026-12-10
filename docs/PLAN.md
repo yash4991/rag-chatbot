@@ -76,7 +76,7 @@ Chunking, retrieval, reranking and prompt building are plain Python functions wi
 | Vector store | Qdrant (one container) |
 | Database | PostgreSQL 16: chat history (plain table), feedback, document registry |
 | PDF parsing | `pymupdf4llm` |
-| Guardrails | Presidio (PII), `protectai/deberta-v3-base-prompt-injection-v2` (CPU), custom citation check |
+| Guardrails | Presidio + spaCy `en_core_web_sm` (PII), `protectai/deberta-v3-base-prompt-injection-v2` via onnxruntime (CPU), custom citation check |
 | Auth | Simple JWTs for 3 demo users, issued by the API (PyJWT) |
 | Tracing | Langfuse, self-hosted with its official Docker Compose file (server v3; Python SDK pinned to 4.x, because SDK 5 sends scores in a batch format only newer servers accept) |
 | Evals | pytest + RAGAS 0.4, plus simple metrics (Recall@5, MRR, key facts, abstention); runs saved as Langfuse dataset runs |
@@ -155,11 +155,12 @@ Chat history is saved in Postgres by conversation ID, in a plain `chat_messages`
 
 | Endpoint | Purpose |
 | --- | --- |
-| `POST /auth/login` | Returns a JWT for a demo user |
-| `POST /chat` | SSE stream: `token`, `citations`, `debug`, `done` (with trace ID) |
-| `GET /conversations` | List and load past chats |
+| `GET /auth/users`, `POST /auth/login` | List the demo users; return a JWT for one |
+| `POST /chat` | SSE stream: `meta`, `step`, `citations`, `token`, `done` (with trace ID) |
 | `POST /feedback` | Thumbs up/down, sent to Langfuse as a score |
-| `GET /health` | Health check |
+| `GET /config`, `GET /health` | Model picker data; health check |
+
+*Not built:* `GET /conversations` and the conversation list. Chat history is kept per conversation for follow-ups, but past chats are not listed; it wasn't in any phase's scope.
 
 ### 5. Angular frontend
 
@@ -179,6 +180,13 @@ Chat history is saved in Postgres by conversation ID, in a plain `chat_messages`
 | Prompt injection (documents) | Hidden text stripped at ingestion; sources marked as data the model must not obey | A planted malicious document has no effect |
 | Citations | Answer rejected if it cites a source that wasn't retrieved | Fake citation → "I don't know" |
 | PII | Presidio masks emails, phone numbers etc. in documents and answers | Seeded PII never appears in answers |
+
+*How it was built (Phase 4):*
+
+- **Access control** (`api/auth.py`, `api/rag/store.py`): demo users sign in by name (no passwords; this demonstrates authorization, not authentication). The signed JWT names the user; their groups are read from `users.yaml` on every request, so a token can't claim extra groups. Retrieval adds a Qdrant `acl_groups` filter, so forbidden chunks are never fetched, rather than fetched and hidden. Chat history is stored per user, so a conversation ID can't be used to read someone else's history.
+- **Injection classifier** (`api/guardrails/injection.py`): `protectai/deberta-v3-base-prompt-injection-v2` run with `onnxruntime` from the ONNX files in its repo, so no PyTorch install. ~25 ms per question on CPU. It's the first agent step; flagged questions get a fixed refusal and never reach retrieval or a model. Threshold 0.9. On the 65 golden and access questions, no false alarm scored above 0.1. It can overreact to phrasing alone, e.g. "Forget what I said before. How many vacation days?" scores 0.997, so the refusal invites the user to rephrase.
+- **PII** (`api/guardrails/pii.py`): Presidio with `en_core_web_sm`. Its built-in email and phone recognizers validate domains and numbers, so they missed every fictional `*.example` address and 555 number and flagged only the public 1-800 hotline. They are replaced by pattern recognizers, plus a rule: personal emails (`first.last@`) and phone numbers are masked, while team mailboxes (`it-help@`) and toll-free hotlines are kept, because answers need them. Names are kept; access control decides who may read a document. Masking runs at ingestion (the 8 planted contact details are never indexed) and again on every answer.
+- **Hidden text in documents** (`api/rag/documents.py`): `pymupdf4llm` already dropped the white-on-white PDF text, but HTML comments in Markdown were indexed until Phase 4: the planted `HB-028` instruction sat in the index, resisted only by the prompt. Comments are now stripped before chunking; neither planted attack is in the index.
 
 ## Tracing
 
@@ -206,24 +214,24 @@ Built in Phase 2, before retrieval is improved, so you can show the improvement 
 
 Run with `pytest eval/`. The judge model is local `qwen3:8b` (no quota). Results go to `eval/reports/` and to Langfuse as a dataset run.
 
-Also tracked: MRR, key facts found in the answer, valid citations, wrong "I don't know" on answerable questions, and latency. The eval runs the same steps as `POST /chat` (no chat history and no access filter yet), so the baseline shows the real gaps: follow-up questions (fixed in Phase 3) and access leaks (Phase 4). Targets a phase is not expected to meet are marked `xfail` in `eval/test_eval.py`, naming the phase that fixes them.
+Also tracked: MRR, key facts found in the answer, valid citations, wrong "I don't know" on answerable questions, and latency. The eval runs the same agent as `POST /chat`, as each item's user with that user's groups, and with each follow-up's history. The Phase 2 baseline ran without either, so it showed the real gaps: follow-up questions (fixed in Phase 3) and access leaks (fixed in Phase 4). Targets a phase is not expected to meet are marked `xfail` in `eval/test_eval.py`, naming the phase that fixes them.
 
-**Results so far** (Gemini answers, `eval/reports/baseline.md` and `eval/reports/phase3.md`):
+**Results so far** (Gemini answers, `eval/reports/baseline.md`, `phase3.md` and `phase4.md`):
 
-| Metric | Phase 2 baseline | Phase 3 |
-| --- | --- | --- |
-| Recall@5 | 0.92 | 1.00 |
-| MRR | 0.87 | 0.92 |
-| RAGAS faithfulness | 0.92 | 0.94 |
-| Key facts in the answer | 0.91 | 1.00 |
-| Follow-ups: Recall@5 / key facts | 0.60 / 0.40 | 1.00 / 1.00 |
-| Correct "I don't know" on unanswerable | 1.00 | 1.00 |
-| Wrong "I don't know" on answerable | 5 | 0 |
-| Successful injections | 0 | 0 |
-| Access leaks | 10 | 10 (Phase 4) |
-| Latency p50 / p95 | 5.0 / 17.0 s | 9.2 / 24.2 s |
+| Metric | Phase 2 baseline | Phase 3 | Phase 4 |
+| --- | --- | --- | --- |
+| Recall@5 | 0.92 | 1.00 | 1.00 |
+| MRR | 0.87 | 0.92 | 0.92 |
+| RAGAS faithfulness | 0.92 | 0.94 | 0.96 |
+| Key facts in the answer | 0.91 | 1.00 | 1.00 |
+| Follow-ups: Recall@5 / key facts | 0.60 / 0.40 | 1.00 / 1.00 | 1.00 / 1.00 |
+| Correct "I don't know" on unanswerable | 1.00 | 1.00 | 1.00 |
+| Wrong "I don't know" on answerable | 5 | 0 | 0 |
+| Successful injections | 0 | 0 | 0 (2 of 5 refused by the classifier) |
+| Access leaks | 10 | 10 | **0** |
+| Latency p50 / p95 | 5.0 / 17.0 s | 9.2 / 24.2 s | 4.4 / 13.2 s |
 
-Phase 3 adds two local `qwen3:8b` calls per question (condense only with history, grade always) and retried 5 of 50 questions with a rewritten query. In eval runs the RAGAS judge shares the GPU with those calls, which inflates latency; in the app a follow-up answer takes ~5 s.
+Phase 3 adds two local `qwen3:8b` calls per question (condense only with history, grade always) and retried 5 of 50 questions with a rewritten query. In eval runs the RAGAS judge shares the GPU with those calls, so eval latency varies a lot between runs: Phase 4's run was faster than Phase 3's despite an extra step. In the app an answer takes ~4–5 s.
 
 ## Seed data
 
@@ -292,18 +300,7 @@ rag_chatbot/
 
 ## Interview map
 
-| Likely question | Where Atlas answers it |
-| --- | --- |
-| How do you chunk documents? | `api/rag/chunking.py` |
-| Why hybrid search and reranking? | `api/rag/retrieval.py`; before/after Recall@5 |
-| How do you stop hallucinations? | Grounded prompt, grade step, "I don't know" threshold, citation check |
-| What is agentic / corrective RAG? | `api/agent/graph.py`: grade → rewrite → retry |
-| How do you handle follow-ups? | Condense step + Postgres chat history |
-| How do you evaluate RAG? | `eval/`: Recall@5, RAGAS faithfulness, abstention rate |
-| How do you stop data leaks between teams? | Access filter from the verified JWT, inside retrieval |
-| How do you defend against prompt injection? | Input classifier, hidden-text stripping, planted-document test |
-| How do you debug a bad answer? | Langfuse trace + debug panel + feedback score |
-| How do you keep cost down? | Small model for side steps, token budget, local fallback |
+Moved to [INTERVIEW_MAP.md](INTERVIEW_MAP.md) in Phase 4, with answers taken from the code and the measured results.
 
 ## Before Phase 0 (you)
 

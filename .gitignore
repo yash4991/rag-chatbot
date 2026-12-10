@@ -23,6 +23,7 @@ eval/reports/*
 !eval/reports/.gitkeep
 !eval/reports/baseline.*
 !eval/reports/phase3.*
+!eval/reports/phase4.*
 
 # OS / editors
 .DS_Store

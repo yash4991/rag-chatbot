@@ -2,8 +2,16 @@ import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } fr
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
-import { AgentStep, ApiConfig, ChatEvent, ChatMessage, Provider, Source } from './chat.models';
-import { ChatService } from './chat.service';
+import {
+  AgentStep,
+  ApiConfig,
+  ChatEvent,
+  ChatMessage,
+  DemoUser,
+  Provider,
+  Source,
+} from './chat.models';
+import { ChatService, SignedOutError } from './chat.service';
 import { MarkdownRenderer } from './markdown';
 
 const EXAMPLES = [
@@ -16,6 +24,8 @@ const EXAMPLES = [
 /** What the agent does next, given the step that just finished (shown while it works). */
 function nextActivity(step: AgentStep): string {
   switch (step.step) {
+    case 'check_input':
+      return step.blocked ? 'Refusing the request…' : 'Searching documents…';
     case 'condense':
       return 'Searching documents…';
     case 'retrieve':
@@ -37,6 +47,8 @@ function nextActivity(step: AgentStep): string {
 })
 export class App implements OnInit {
   private readonly chat = inject(ChatService);
+  protected readonly session = this.chat.session;
+  protected readonly users = signal<DemoUser[]>([]);
   protected readonly md = inject(MarkdownRenderer);
   private readonly thread = viewChild<ElementRef<HTMLElement>>('thread');
 
@@ -61,6 +73,7 @@ export class App implements OnInit {
       const config = await this.chat.getConfig();
       this.config.set(config);
       this.provider.set(config.default_provider);
+      this.users.set(await this.chat.getUsers());
     } catch {
       this.configError.set('Cannot reach the Atlas API at port 8000. Is it running?');
     }
@@ -82,12 +95,42 @@ export class App implements OnInit {
       .streamChat(question, this.provider(), this.conversationId())
       .subscribe({
       next: (event) => this.apply(event),
-      error: () =>
-        this.patchLast({ status: 'error', error: 'Could not reach the Atlas API. Please retry.' }),
+      error: (err) =>
+        this.patchLast({
+          status: 'error',
+          error:
+            err instanceof SignedOutError
+              ? err.message
+              : 'Could not reach the Atlas API. Please retry.',
+        }),
       complete: () => {
         if (this.busy()) this.patchLast({ status: 'done' });
       },
     });
+  }
+
+  protected async signIn(username: string): Promise<void> {
+    await this.chat.signIn(username);
+    this.newChat();
+  }
+
+  /** Signing out also clears the chat: the next user must not see the last one's answers. */
+  protected signOut(): void {
+    this.newChat();
+    this.chat.signOut();
+  }
+
+  protected async rate(message: ChatMessage, up: boolean): Promise<void> {
+    if (!message.traceId) return;
+    const feedback = up ? 'up' : 'down';
+    this.messages.update((m) => m.map((x) => (x === message ? { ...x, feedback } : x)));
+    try {
+      await this.chat.sendFeedback(message.traceId, up);
+    } catch {
+      this.messages.update((m) =>
+        m.map((x) => (x.traceId === message.traceId ? { ...x, feedback: undefined } : x)),
+      );
+    }
   }
 
   /** Forget the conversation: the next question starts fresh, without history. */
@@ -136,7 +179,7 @@ export class App implements OnInit {
     switch (event.type) {
       case 'meta':
         this.conversationId.set(event.conversation_id);
-        this.patchLast({ traceUrl: event.trace_url });
+        this.patchLast({ traceUrl: event.trace_url, traceId: event.trace_id });
         break;
       case 'step': {
         const { type: _, ...step } = event;
@@ -165,7 +208,8 @@ export class App implements OnInit {
         break;
       case 'done':
         // The final answer replaces the streamed text: they differ when the citation check
-        // rejected the answer, or when the agent abstained without writing one.
+        // rejected the answer, personal data was masked, the agent abstained without writing
+        // one, or the input check refused the question.
         this.patchLast({
           status: 'done',
           text: event.answer,
@@ -173,6 +217,7 @@ export class App implements OnInit {
           model: event.model,
           standalone: event.standalone,
           rejected: event.rejected,
+          blocked: event.blocked,
           latencyMs: event.latency_ms,
           firstTokenMs: event.first_token_ms,
         });

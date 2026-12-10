@@ -302,6 +302,79 @@ select:disabled {
   background: var(--accent-soft);
 }
 
+.topbar .who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.topbar .who small {
+  color: var(--muted);
+}
+
+/* Sign-in */
+.sign-in p {
+  max-width: 520px;
+  margin: 0 auto 20px;
+}
+
+.sign-in .users {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.sign-in .users button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 190px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+}
+
+.sign-in .users button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.sign-in .users small {
+  color: var(--muted);
+}
+
+/* Thumbs up/down */
+.meta .rate {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.meta .rate button {
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.meta .rate button:hover,
+.meta .rate button.chosen {
+  border-color: var(--border);
+  filter: none;
+  opacity: 1;
+}
+
+.meta .rate button.chosen {
+  background: var(--accent-soft);
+}
+
 .note {
   margin-top: 6px;
   font-size: 0.85rem;

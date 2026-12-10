@@ -45,10 +45,15 @@ def parse_pdf(path: Path) -> str:
 _BOLD_HEADING = re.compile(r"^(#{1,6})[ \t]*\*\*(.+?)\*\*[ \t]*$", re.MULTILINE)
 _TRAILING_SPACES = re.compile(r"[ \t]+$", re.MULTILINE)
 _BLANK_LINES = re.compile(r"\n{3,}")
+# HTML comments are invisible when Markdown is rendered, so readers never see them: text
+# hidden there must not reach the model either (a planted injection, see HB-028).
+_HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
 def clean_markdown(text: str) -> str:
-    """Normalise parser output: '## **1. Scope**' -> '## 1. Scope', tidy whitespace."""
+    """Normalise parser output: '## **1. Scope**' -> '## 1. Scope', drop HTML comments,
+    tidy whitespace."""
+    text = _HTML_COMMENT.sub("", text)
     text = _BOLD_HEADING.sub(r"\1 \2", text)
     text = _TRAILING_SPACES.sub("", text)
     text = _BLANK_LINES.sub("\n\n", text)

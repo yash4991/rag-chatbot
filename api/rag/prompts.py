@@ -7,6 +7,10 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from api.rag.retrieval import Source
 
 NO_ANSWER = "I don't know based on the available documents."
+BLOCKED = (
+    "I can't help with that: the message looks like an attempt to change my instructions. "
+    "Please ask a question about Quillfield policies or the engineering handbook."
+)
 
 SYSTEM_PROMPT = f"""You are Atlas, the internal knowledge assistant for Quillfield Inc.
 

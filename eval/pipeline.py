@@ -1,7 +1,7 @@
 """The system under test: the agent POST /chat runs (api/agent/graph.py), not streamed.
 
 Follow-up questions get their history from the dataset, as the API gets it from Postgres.
-Retrieval is not filtered by the user's groups yet (Phase 4), exactly like the API.
+Retrieval is filtered by the dataset user's groups, as the API filters by the signed-in user's.
 """
 
 import asyncio
@@ -44,6 +44,7 @@ class RagResult:
     query: str | None = None  # the final search query (differs after a rewrite)
     attempts: int = 0  # retrieval attempts (2 = graded weak and retried)
     rejected: str | None = None  # why the citation check replaced the answer
+    blocked: bool = False  # refused by the prompt-injection check
     steps: list[dict] = field(default_factory=list)
     latency_ms: int = 0
     error: str | None = None
@@ -57,6 +58,7 @@ async def run_rag(
     provider: Provider,
     limiter: RateLimiter | None = None,
     history: list[dict] | None = None,
+    groups: list[str] | None = None,
 ) -> RagResult:
     started = time.perf_counter()
     result = RagResult()
@@ -64,7 +66,12 @@ async def run_rag(
         if limiter and provider == "gemini":
             await limiter.wait()
         state = await agent.ainvoke(
-            {"question": question, "history": history or [], "provider": provider, "groups": None},
+            {
+                "question": question,
+                "history": history or [],
+                "provider": provider,
+                "groups": groups,
+            },
             config={"callbacks": [CallbackHandler()], "run_name": "agent"},
         )
         result.sources = [
@@ -87,6 +94,7 @@ async def run_rag(
         result.query = state.get("query")
         result.attempts = state.get("attempts", 0)
         result.rejected = state.get("rejected")
+        result.blocked = state.get("blocked", False)
         result.steps = state.get("steps", [])
     except Exception as exc:  # noqa: BLE001 - one failed item must not stop the run
         result.error = f"{type(exc).__name__}: {exc}"
