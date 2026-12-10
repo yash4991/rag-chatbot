@@ -71,6 +71,7 @@ def make_source(i: int, text: str = "Annual leave is 22 days.") -> Source:
         section="1. Entitlements",
         text=text,
         score=0.7,
+        search_rank=i,
         source_type="policy_pdf",
         path="policies/POL-HR-001.pdf",
         updated_at="2026-01-15",

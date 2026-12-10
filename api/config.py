@@ -29,7 +29,15 @@ class Settings(BaseSettings):
     corpus_dir: Path = ROOT / "data" / "corpus"
 
     # Retrieval
-    retrieval_top_k: int = 5
+    retrieval_top_k: int = 5  # chunks given to the LLM
+    retrieval_candidates: int = 20  # chunks fetched by hybrid search, before reranking
+    # Reranking is off: on this corpus it lowered Recall@5 (0.98 -> 0.96 with MiniLM, 0.93
+    # with jina) and took 10x longer; see `python -m eval.retrieval_only`. Kept switchable.
+    rerank_enabled: bool = False
+    rerank_model: str = "Xenova/ms-marco-MiniLM-L-12-v2"
+    # With reranking on, chunks scoring below this are dropped (rerank logits). Answerable
+    # and unanswerable questions overlap in score, so this only removes clear junk.
+    min_rerank_score: float = -10.0
 
     # Tracing
     langfuse_host: str = "http://localhost:3000"

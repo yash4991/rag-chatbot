@@ -1,7 +1,7 @@
-"""The system under test: the same steps POST /chat runs (retrieve, then generate), not streamed.
+"""The system under test: the agent POST /chat runs (api/agent/graph.py), not streamed.
 
-Like the API today, this passes only the question: no chat history (Phase 3) and no user
-groups to retrieval (Phase 4). The evals measure what the app actually does.
+Follow-up questions get their history from the dataset, as the API gets it from Postgres.
+Retrieval is not filtered by the user's groups yet (Phase 4), exactly like the API.
 """
 
 import asyncio
@@ -10,15 +10,16 @@ from dataclasses import asdict, dataclass, field
 
 from langfuse.langchain import CallbackHandler
 
+from api.agent.graph import agent
 from api.config import Provider
-from api.llm import answer_model
-from api.rag.prompts import build_messages, extract_citations, format_sources
-from api.rag.retrieval import retrieve
-from api.tracing import get_langfuse
+from api.rag.prompts import format_sources
 
 
 class RateLimiter:
-    """Spaces out calls to stay under a requests-per-minute quota (Gemini free tier)."""
+    """Spaces out agent runs to stay under a requests-per-minute quota (Gemini free tier).
+
+    Each run makes at most one Gemini call (generate); the other steps use the local model.
+    """
 
     def __init__(self, per_minute: float):
         self.interval = 60 / per_minute
@@ -39,6 +40,11 @@ class RagResult:
     sources: list[dict] = field(default_factory=list)  # id, doc_id, section, score, text, context
     cited: list[str] = field(default_factory=list)
     model: str | None = None
+    standalone: str | None = None  # the question after condensing follow-ups
+    query: str | None = None  # the final search query (differs after a rewrite)
+    attempts: int = 0  # retrieval attempts (2 = graded weak and retried)
+    rejected: str | None = None  # why the citation check replaced the answer
+    steps: list[dict] = field(default_factory=list)
     latency_ms: int = 0
     error: str | None = None
 
@@ -47,19 +53,20 @@ class RagResult:
 
 
 async def run_rag(
-    question: str, provider: Provider, limiter: RateLimiter | None = None
+    question: str,
+    provider: Provider,
+    limiter: RateLimiter | None = None,
+    history: list[dict] | None = None,
 ) -> RagResult:
-    langfuse = get_langfuse()
     started = time.perf_counter()
     result = RagResult()
     try:
-        with langfuse.start_as_current_observation(
-            name="retrieve", as_type="retriever", input={"question": question}
-        ) as span:
-            sources = await asyncio.to_thread(retrieve, question)
-            span.update(
-                output=[{"id": s.id, "chunk_id": s.chunk_id, "score": s.score} for s in sources]
-            )
+        if limiter and provider == "gemini":
+            await limiter.wait()
+        state = await agent.ainvoke(
+            {"question": question, "history": history or [], "provider": provider, "groups": None},
+            config={"callbacks": [CallbackHandler()], "run_name": "agent"},
+        )
         result.sources = [
             {
                 "id": s.id,
@@ -71,18 +78,16 @@ async def run_rag(
                 # needs the date to accept claims like "the 2026 standard replaces the 2024 one"
                 "context": format_sources([s]),
             }
-            for s in sources
+            for s in state.get("sources", [])
         ]
-
-        if limiter and provider == "gemini":
-            await limiter.wait()
-        message = await answer_model(provider).ainvoke(
-            build_messages(question, sources),
-            config={"callbacks": [CallbackHandler()], "run_name": "generate"},
-        )
-        result.answer = message.text
-        result.model = message.response_metadata.get("model_name")
-        result.cited = extract_citations(result.answer)
+        result.answer = state.get("answer", "")
+        result.cited = state.get("cited", [])
+        result.model = state.get("model")
+        result.standalone = state.get("standalone")
+        result.query = state.get("query")
+        result.attempts = state.get("attempts", 0)
+        result.rejected = state.get("rejected")
+        result.steps = state.get("steps", [])
     except Exception as exc:  # noqa: BLE001 - one failed item must not stop the run
         result.error = f"{type(exc).__name__}: {exc}"
     result.latency_ms = round((time.perf_counter() - started) * 1000)

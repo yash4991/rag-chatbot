@@ -16,8 +16,9 @@ export class ChatService {
    * POST /chat and emit each Server-Sent Event as it arrives.
    * EventSource only supports GET, so this reads the response body stream with fetch.
    * Unsubscribing aborts the request (the Stop button).
+   * conversationId null starts a new conversation; the server returns its ID in meta.
    */
-  streamChat(question: string, provider: Provider): Observable<ChatEvent> {
+  streamChat(question: string, provider: Provider, conversationId: string | null): Observable<ChatEvent> {
     return new Observable<ChatEvent>((subscriber) => {
       const controller = new AbortController();
 
@@ -25,7 +26,7 @@ export class ChatService {
         const res = await fetch(`${API_URL}/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question, provider }),
+          body: JSON.stringify({ question, provider, conversation_id: conversationId }),
           signal: controller.signal,
         });
         if (!res.ok || !res.body) throw new Error(`POST /chat failed: ${res.status}`);

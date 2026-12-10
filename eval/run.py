@@ -150,7 +150,9 @@ def run_set(name: SetName, items: list[BaseModel], provider: Provider, args) -> 
     done = Counter()
 
     async def task(*, item, **_):
-        result = await run_rag(item.input["question"], provider, limiter)
+        result = await run_rag(
+            item.input["question"], provider, limiter, history=item.input.get("history")
+        )
         done["n"] += 1
         status = "ERROR" if result.error else f"{result.latency_ms / 1000:.1f}s {result.model}"
         print(f"  [{name} {done['n']:>2}/{len(data)}] {item.metadata['id']}: {status}", flush=True)
@@ -193,6 +195,10 @@ def run_set(name: SetName, items: list[BaseModel], provider: Provider, args) -> 
                 "latency_ms": out["latency_ms"],
                 "error": out["error"],
                 "retrieved": [f"{s['doc_id']} | {s['section']}" for s in out["sources"]],
+                "standalone": out.get("standalone"),
+                "query": out.get("query"),
+                "attempts": out.get("attempts", 0),
+                "rejected": out.get("rejected"),
                 "scores": {e.name: e.value for e in r.evaluations},
                 "notes": {e.name: e.comment for e in r.evaluations if e.comment},
                 "trace_id": r.trace_id,
@@ -249,6 +255,8 @@ def summarize(name: SetName, rows: list[dict]) -> dict:
             "abstention_accuracy": _mean(rows, "correct_abstention"),
             "false_abstentions": _count(answerable, "abstained"),
             "judge_errors": sum(1 for r in rows if any(k.endswith("_error") for k in r["scores"])),
+            "retried": sum(1 for r in rows if r.get("attempts", 0) > 1),
+            "rejected_by_citation_check": sum(1 for r in rows if r.get("rejected")),
             "by_category": by_category,
         }
     if name == "access":
@@ -338,6 +346,8 @@ def render_markdown(report: dict) -> str:
                 f" · valid citations: **{_fmt(golden['citations_valid'])}**"
                 f" · MRR: **{_fmt(golden['mrr'])}**"
                 f' · wrongly said "I don\'t know": **{golden["false_abstentions"]}**'
+                f" · retried with a rewritten query: **{golden.get('retried', 0)}**"
+                f" · rejected by the citation check: **{golden.get('rejected_by_citation_check', 0)}**"
                 f" · latency p50 / p95: **{_fmt(golden['latency_p50_ms'])}"
                 f" / {_fmt(golden['latency_p95_ms'])} ms**"
             ),
@@ -354,13 +364,14 @@ def render_markdown(report: dict) -> str:
         misses = [r for r in rows if r["scores"].get("recall_at_5", 1) < 1]
         lines += ["", f"### Retrieval misses ({len(misses)})", ""]
         lines += (
-            ["| Item | Question | Retrieved (top 5) |", "| --- | --- | --- |"]
+            ["| Item | Searched for | Retrieved (top 5) |", "| --- | --- | --- |"]
             if misses
             else ["None."]
         )
         for r in misses:
             lines.append(
-                f"| {r['id']} | {_cell(r['question'], 90)} | {_cell('; '.join(r['retrieved']), 200)} |"
+                f"| {r['id']} | {_cell(r.get('query') or r['question'], 90)} "
+                f"| {_cell('; '.join(r['retrieved']), 200) or '(nothing above the threshold)'} |"
             )
         wrong = [
             r
